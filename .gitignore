@@ -24,4 +24,5 @@ pnpm-debug.log*
 
 # local / CI test outputs
 test-results/
+.github-workflows-src/
 playwright-report/

@@ -15,6 +15,12 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
-    ignores: [".astro/**", "dist/**", "visual-base/**", "test-results/**"],
+    ignores: [
+      ".astro/**",
+      "dist/**",
+      "visual-base/**",
+      "test-results/**",
+      ".github-workflows-src/**",
+    ],
   },
 ];

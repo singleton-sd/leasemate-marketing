@@ -6,6 +6,11 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import {
+  detectPreviewBaseFromHtml,
+  stripPreviewBasePrefix,
+  withPreviewBase,
+} from "./preview-base.mjs";
 
 const distDir = fileURLToPath(new URL("../dist", import.meta.url));
 const port = Number(process.env.A11Y_PORT ?? 0);
@@ -15,6 +20,12 @@ if (!existsSync(distDir)) {
     `Missing dist directory at ${distDir}. Run pnpm build first.`,
   );
 }
+
+const indexHtml = existsSync(`${distDir}/index.html`)
+  ? await readFile(`${distDir}/index.html`, "utf8")
+  : "";
+const previewBase =
+  process.env.PREVIEW_BASE_PATH || detectPreviewBaseFromHtml(indexHtml);
 
 const ROUTES = [
   "/",
@@ -26,7 +37,7 @@ const ROUTES = [
   "/waitlist-privacy/",
   "/terms/",
   "/missing-page-for-404",
-];
+].map((route) => withPreviewBase(route, previewBase));
 
 function contentTypeForPath(pathname) {
   if (pathname.endsWith(".html")) return "text/html; charset=utf-8";
@@ -68,7 +79,9 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const { pathname, fsPath } = resolveFsPath(req.url);
+    const { pathname, fsPath } = resolveFsPath(
+      stripPreviewBasePrefix(req.url, previewBase),
+    );
     const notFoundPath = `${distDir}/404.html`;
 
     if (!existsSync(fsPath) || statSync(fsPath).isDirectory()) {
@@ -161,7 +174,9 @@ try {
     }
   }
 
-  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${baseUrl}${withPreviewBase("/", previewBase)}`, {
+    waitUntil: "domcontentloaded",
+  });
   await page.waitForLoadState("networkidle");
 
   const interactiveHrefs = await page.evaluate(() => {

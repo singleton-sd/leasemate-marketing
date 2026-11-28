@@ -4,6 +4,11 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { getNamedMetaContent } from "./seo-helpers.mjs";
+import {
+  detectPreviewBaseFromHtml,
+  previewAbsoluteAsset,
+  withPreviewBase,
+} from "./preview-base.mjs";
 
 const repoRoot = new URL("..", import.meta.url);
 
@@ -99,6 +104,9 @@ const [
   readFile(waitlistPrivacyMdPath, "utf8"),
   readFile(termsMdPath, "utf8"),
 ]);
+
+const previewBase =
+  process.env.PREVIEW_BASE_PATH || detectPreviewBaseFromHtml(indexHtml);
 
 const privacyDescription = getTextBetween(
   privacyMd,
@@ -221,7 +229,7 @@ testMetadata("Open Graph and Twitter cards reference production domain", () => {
   assert.match(
     indexHtml,
     new RegExp(
-      `property="og:image" content="${SITE_DOMAIN}/og-image\\.png"`,
+      `property="og:image" content="${escapeRegExp(previewAbsoluteAsset("og-image.png", SITE_DOMAIN, previewBase))}"`,
       "i",
     ),
   );
@@ -248,11 +256,24 @@ testMetadata("structured data present", () => {
 });
 
 testMetadata("favicons included", () => {
-  assert.match(indexHtml, /rel="icon"[^>]+href="\/favicon\.svg"/i);
-  assert.match(indexHtml, /rel="icon"[^>]+href="\/favicon-32\.png"/i);
+  const faviconSvg = escapeRegExp(withPreviewBase("/favicon.svg", previewBase));
+  const faviconPng = escapeRegExp(
+    withPreviewBase("/favicon-32.png", previewBase),
+  );
+  const appleTouch = escapeRegExp(
+    withPreviewBase("/apple-touch-icon.png", previewBase),
+  );
   assert.match(
     indexHtml,
-    /rel="apple-touch-icon"[^>]+href="\/apple-touch-icon\.png"/i,
+    new RegExp(`rel="icon"[^>]+href="${faviconSvg}"`, "i"),
+  );
+  assert.match(
+    indexHtml,
+    new RegExp(`rel="icon"[^>]+href="${faviconPng}"`, "i"),
+  );
+  assert.match(
+    indexHtml,
+    new RegExp(`rel="apple-touch-icon"[^>]+href="${appleTouch}"`, "i"),
   );
 });
 

@@ -35,7 +35,7 @@ PR #1 (`feature/leasemate-brand-assets-44bb`) and should be re-synced from
 `main` once that PR merges.
 
 Contact and waitlist POST to `https://api.singletonsd.com/v1/leads` is gated by
-`PUBLIC_LEAD_INTAKE_ENABLED` (off by default until [SSD-718](https://app.clickup.com/t/14ymjnwa4hh)).
+`PUBLIC_LEAD_INTAKE_ENABLED` (baked from Azure App Configuration).
 
 The Chatwoot live-chat widget is gated by `PUBLIC_CHATWOOT_WEBSITE_TOKEN` and
 `PUBLIC_CHATWOOT_BASE_URL` (off when either is unset). Umami page analytics are
