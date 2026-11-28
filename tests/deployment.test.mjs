@@ -59,7 +59,7 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.match(workflow, /id-token:\s*write/);
   assert.match(
     workflow,
-    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@v1/,
   );
   assert.doesNotMatch(
     workflow,
@@ -115,7 +115,7 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   assert.match(workflow, /id-token:\s*write/);
   assert.match(
     workflow,
-    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@v1/,
   );
   assert.doesNotMatch(
     workflow,

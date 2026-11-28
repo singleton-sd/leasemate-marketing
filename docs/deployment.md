@@ -70,8 +70,7 @@ CNAME to `singleton-sd.github.io` only after Pato OKs.
 Preview and production builds read non-secret `PUBLIC_*` keys from the Azure
 App Configuration store `ssd-global-appcs-build-prod-ae` over GitHub OIDC
 (ADR-010) through `singleton-sd/.github` `pages-build-app-config.yml`
-(pinned at the nested Azure OIDC login lockfile-fix SHA until that lands
-on floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
+(pinned at floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
 shared default; the `leasemate-marketing` label overrides them. GitHub
 repository variables are not the source of truth for these keys.
 
