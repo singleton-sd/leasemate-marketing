@@ -307,3 +307,31 @@ collections:
           - label: Body
             name: body
             widget: markdown
+      - label: Waitlist Privacy Notice
+        file: src/content/pages/waitlist-privacy.md
+        name: waitlist-privacy
+        fields:
+          - label: Template
+            name: template
+            widget: hidden
+            default: waitlist-privacy
+          - label: Title
+            name: title
+            widget: string
+            hint: Page title (browser tab / SEO).
+          - label: Description
+            name: description
+            widget: text
+            hint: Short meta description for SEO.
+          - label: Updated
+            name: updated
+            widget: string
+            hint: "Visible last-updated line, including draft status."
+          - label: Draft
+            name: draft
+            widget: boolean
+            required: false
+            default: false
+          - label: Body
+            name: body
+            widget: markdown
