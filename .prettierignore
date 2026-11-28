@@ -9,3 +9,4 @@ src/content/pages/terms.md
 src/content/pages/waitlist-privacy.md
 .env
 .env.*
+.github-workflows-src

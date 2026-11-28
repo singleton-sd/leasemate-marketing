@@ -66,8 +66,15 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     pkg,
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
   );
-  assert.match(pagesWorkflow, /--key 'PUBLIC_\*'/);
-  assert.match(previewWorkflow, /--key 'PUBLIC_\*'/);
+  assert.match(
+    pagesWorkflow,
+    /pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
+  );
+  assert.match(
+    previewWorkflow,
+    /pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
+  );
+  assert.match(previewWorkflow, /actions\/app-config-read@v1/);
   assert.match(pagesWorkflow, /pnpm test:umami/);
   assert.match(previewWorkflow, /pnpm test:umami/);
   assert.doesNotMatch(pagesWorkflow, /vars\.PUBLIC_UMAMI/);

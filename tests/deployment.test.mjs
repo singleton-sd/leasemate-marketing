@@ -59,27 +59,22 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.match(workflow, /id-token:\s*write/);
   assert.match(
     workflow,
-    /azure\/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2\.3\.1/,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
   );
-  assert.match(workflow, /client-id:\s*4764ad98-0805-485d-8167-123cb7e90f63/);
-  assert.match(workflow, /tenant-id:\s*9a0e57d7-e58e-4e8b-814d-037cd7d9015c/);
-  assert.match(
+  assert.doesNotMatch(
     workflow,
-    /subscription-id:\s*01c0bb8b-3770-4765-979a-cb13ae7e3dd2/,
+    /pages-build-app-config\.yml@(main|v1\.\d+\.\d+)/,
   );
-  assert.match(workflow, /ssd-global-appcs-build-prod-ae/);
-  assert.match(
-    workflow,
-    /--endpoint 'https:\/\/ssd-global-appcs-build-prod-ae\.azconfig\.io'/,
-  );
-  assert.doesNotMatch(workflow, /--name ssd-global-appcs-build-prod-ae/);
-  assert.match(workflow, /az appconfig kv list/);
-  assert.match(workflow, /--resolve-keyvault false/);
-  assert.match(workflow, /--all/);
-  assert.match(workflow, /14ymjnwcw8c/);
-  assert.match(workflow, /apply-appconfig-public-kv\.mjs/);
-  assert.match(workflow, /Require Turnstile site key when lead intake is on/);
+  assert.match(workflow, /turnstile_policy:\s*when-lead-intake-enabled/);
+  assert.match(workflow, /artifact_name:\s*pages-dist/);
+  assert.match(workflow, /repository_dispatch:/);
+  assert.match(workflow, /types:\s*\[app-config-changed\]/);
+  assert.match(workflow, /if:\s*github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /pnpm test:umami/);
+  assert.doesNotMatch(workflow, /azure\/login/);
+  assert.doesNotMatch(workflow, /az appconfig kv list/);
+  assert.doesNotMatch(workflow, /apply-appconfig-public-kv/);
+  assert.doesNotMatch(workflow, /clickup\.com/i);
   assert.doesNotMatch(workflow, /vars\.PUBLIC_/);
   assert.doesNotMatch(workflow, /PUBLIC_POSTKIT_API_BASE_URL/);
 });
@@ -101,7 +96,7 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
     workflow,
     /token:\s*\$\{\{\s*steps\.app-token\.outputs\.token\s*\}\}/,
   );
-  assert.match(workflow, /PREVIEW_BASE_PATH:\s*\/pr-preview\/pr-/);
+  assert.match(workflow, /preview_base_path:\s*\/pr-preview\/pr-/);
   assert.match(
     workflow,
     /pages-base-url:\s*https:\/\/leasemate\.singletonsd\.com/,
@@ -120,17 +115,26 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   assert.match(workflow, /id-token:\s*write/);
   assert.match(
     workflow,
-    /azure\/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2\.3\.1/,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build-app-config\.yml@523a6b2a0f009054d83dddae0537be166f4f1148/,
   );
-  assert.match(workflow, /ssd-global-appcs-build-prod-ae/);
+  assert.doesNotMatch(
+    workflow,
+    /pages-build-app-config\.yml@(main|v1\.\d+\.\d+)/,
+  );
   assert.match(
     workflow,
-    /--endpoint 'https:\/\/ssd-global-appcs-build-prod-ae\.azconfig\.io'/,
+    /preview_base_path:\s*\/pr-preview\/pr-\$\{\{ github\.event\.number \}\}\//,
   );
-  assert.doesNotMatch(workflow, /--name ssd-global-appcs-build-prod-ae/);
-  assert.match(workflow, /az appconfig kv list/);
-  assert.match(workflow, /--all/);
-  assert.match(workflow, /14ymjnwcw8c/);
+  assert.match(workflow, /artifact_name:\s*preview-dist/);
+  assert.match(
+    workflow,
+    /uses:\s*singleton-sd\/\.github\/actions\/app-config-read@v1/,
+  );
+  assert.match(workflow, /name:\s*preview-dist-with-visual/);
+  assert.doesNotMatch(workflow, /azure\/login/);
+  assert.doesNotMatch(workflow, /az appconfig kv list/);
+  assert.doesNotMatch(workflow, /apply-appconfig-public-kv/);
+  assert.doesNotMatch(workflow, /clickup\.com/i);
   assert.doesNotMatch(workflow, /vars\.PUBLIC_/);
   assert.match(
     workflow,
@@ -251,4 +255,18 @@ test("PostKit leftovers are not present", async () => {
   const pkg = await readFile(new URL("package.json", root), "utf8");
   assert.doesNotMatch(pkg, /post-kit/);
   assert.doesNotMatch(pkg, /resolve-postkit/);
+});
+
+test("CI ignores the reusable workflow checkout directory", async () => {
+  const tsconfig = await readFile(new URL("tsconfig.json", root), "utf8");
+  const eslint = await readFile(new URL("eslint.config.js", root), "utf8");
+  const prettierIgnore = await readFile(
+    new URL(".prettierignore", root),
+    "utf8",
+  );
+  const gitIgnore = await readFile(new URL(".gitignore", root), "utf8");
+  assert.match(tsconfig, /\.github-workflows-src/);
+  assert.match(eslint, /\.github-workflows-src/);
+  assert.match(prettierIgnore, /\.github-workflows-src/);
+  assert.match(gitIgnore, /\.github-workflows-src/);
 });

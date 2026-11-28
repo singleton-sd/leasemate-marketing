@@ -69,25 +69,26 @@ CNAME to `singleton-sd.github.io` only after Pato OKs.
 
 Preview and production builds read non-secret `PUBLIC_*` keys from the Azure
 App Configuration store `ssd-global-appcs-build-prod-ae` over GitHub OIDC
-(ADR-010). Unlabeled keys are the shared default; the `leasemate-marketing`
-label overrides them. GitHub repository variables are not the source of
-truth for these keys.
+(ADR-010) through `singleton-sd/.github` `pages-build-app-config.yml`
+(pinned at the nested Azure OIDC login lockfile-fix SHA until that lands
+on floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
+shared default; the `leasemate-marketing` label overrides them. GitHub
+repository variables are not the source of truth for these keys.
 
 | Key                             | Purpose                                                                                                                                      |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_LEAD_INTAKE_ENABLED`    | Build-time contact/waitlist POST. Off until [SSD-718](https://app.clickup.com/t/14ymjnwa4hh)                                                 |
+| `PUBLIC_LEAD_INTAKE_ENABLED`    | Build-time contact/waitlist POST                                                                                                             |
 | `PUBLIC_TURNSTILE_SITE_KEY`     | Cloudflare Turnstile site key baked into static JS when lead intake is on                                                                    |
 | `PUBLIC_CHATWOOT_WEBSITE_TOKEN` | Public Chatwoot website-inbox token for inbox "LeaseMate Marketing Site"                                                                     |
 | `PUBLIC_CHATWOOT_BASE_URL`      | Chatwoot origin. Production value: `https://support.singletonsd.com`                                                                         |
 | `PUBLIC_UMAMI_WEBSITE_ID`       | Public Umami website id for site "LeaseMate marketing". Production value: `728cb391-3289-40bc-b3f0-6230ecc412b5`. Tracker is off when unset. |
 
 Bots change values through the Azure MCP connector (or the portal). Trigger a
-rebuild with **workflow_dispatch** on `pages.yml` after a value change. Never
-commit the Turnstile secret; job-kit verifies tokens.
-
-The inline Azure login + `az appconfig kv list --endpoint` step is a stopgap.
-[SSD-1235](https://app.clickup.com/t/14ymjnwcw8c) replaces it with the shared
-`singleton-sd/.github` workflow.
+production rebuild with **workflow_dispatch** or **repository_dispatch**
+(`app-config-changed`) on `pages.yml` after a value change. Those events must
+run on `main` so the OIDC subject stays
+`repo:singleton-sd/leasemate-marketing:ref:refs/heads/main`. Never commit the
+Turnstile secret; job-kit verifies tokens.
 
 The Chatwoot widget stays off when either Chatwoot key is unset. The loader
 sets `window.chatwootSettings = { darkMode: "dark" }` before the SDK script
