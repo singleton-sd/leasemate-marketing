@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type FieldErrors } from "react-hook-form";
+import { submitLead } from "@singleton-sd/analytics-kit";
 import {
-  buildLeadRequest,
+  LEAD_PRODUCT,
+  LEAD_SOURCE_SITE,
+  LEAD_WAITLIST_FEATURE,
   leadAttemptFingerprint,
   newSubmissionId,
   sourcePageFromLocation,
   submissionIdForAttempt,
-  submitLeadRequest,
 } from "../lib/lead-intake";
+import { WAITLIST_CONSENT_TEXT_VERSION } from "../lib/waitlist-consent";
 import {
   SAFE_COMPANY_MAX,
   SAFE_EMAIL_MAX,
@@ -67,7 +70,7 @@ function submitReducer(_state: SubmitState, action: SubmitAction): SubmitState {
 
 export default function WaitlistFormIsland({
   successTitle = "You're on the list.",
-  successBody = "Thank you. We will email you when LeaseMate waitlist places open.",
+  successBody = "Thank you. We will email the address you entered when early access is ready.",
   submitLabel = "Join waitlist",
   privacyHref,
   contactHref,
@@ -171,19 +174,23 @@ export default function WaitlistFormIsland({
     submissionIdRef.current = next.submissionId;
     fingerprintRef.current = fingerprint;
 
-    const payload = buildLeadRequest({
-      formType: "waitlist",
+    const website = values.website.trim();
+    const result = await submitLead({
+      sourceSite: LEAD_SOURCE_SITE,
+      sourcePage,
       submissionId: next.submissionId,
       name: values.name,
       email: values.email,
       company: values.company,
       consent: true,
+      consentTextVersion: WAITLIST_CONSENT_TEXT_VERSION,
       marketingOptIn: values.marketingOptIn,
       turnstileToken,
-      website: values.website,
-      sourcePage,
+      ...(website ? { website } : {}),
+      formType: "waitlist",
+      product: LEAD_PRODUCT,
+      feature: LEAD_WAITLIST_FEATURE,
     });
-    const result = await submitLeadRequest(payload);
 
     if (result.ok) {
       submissionIdRef.current = newSubmissionId();
@@ -281,10 +288,10 @@ export default function WaitlistFormIsland({
             <span>
               I have read the{" "}
               <a className="text-link" href={privacyHref}>
-                <span>Privacy Policy</span>
-                <span aria-hidden="true">→</span>
+                LeaseMate Waitlist Privacy Notice
               </a>{" "}
-              and agree to join the LeaseMate waitlist.
+              and agree to join the LeaseMate waitlist. LeaseMate will email me
+              at the address I entered when early access is ready.
             </span>
           </label>
           <FieldError
@@ -298,10 +305,23 @@ export default function WaitlistFormIsland({
               {...register("marketingOptIn")}
             />
             <span>
-              Optional: send me occasional updates about LeaseMate. Unchecked by
-              default.
+              Optional: email me news, tips and offers about LeaseMate. I can
+              unsubscribe at any time.
             </span>
           </label>
+          <p className="contact-form__privacy" data-waitlist-form-notice="">
+            LeaseMate is run by Singleton Software Pty Ltd as trustee for the
+            Singleton Trust (ABN 80 117 420 830). We use your email address to
+            tell you when early access is ready and, only if you tick the
+            optional box, to send you news, tips and offers about LeaseMate,
+            until you unsubscribe. We also record which link or post brought you
+            here, and your IP address and browser details when you submit the
+            form. You can unsubscribe at any time. See our{" "}
+            <a className="text-link" href={privacyHref}>
+              LeaseMate Waitlist Privacy Notice
+            </a>
+            .
+          </p>
           {deliveryConfigured ? (
             <TurnstileWidget
               ref={turnstileRef}

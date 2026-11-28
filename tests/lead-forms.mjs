@@ -12,6 +12,33 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { sanitiseLandingPage } from "@singleton-sd/analytics-kit";
+
+const WAITLIST_UTM_URL =
+  "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
+const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-28";
+const leadRequestSchema = JSON.parse(
+  await readFile(
+    new URL("./fixtures/lead-request.draft7.json", import.meta.url),
+    "utf8",
+  ),
+);
+const waitlistSchemaProperties = leadRequestSchema.oneOf.find(
+  (branch) => branch.properties?.formType?.const === "waitlist",
+)?.properties;
+
+function assertWaitlistPostKeys(body) {
+  assert.ok(waitlistSchemaProperties, "waitlist schema branch is missing");
+  for (const key of Object.keys(body)) {
+    assert.ok(
+      Object.hasOwn(waitlistSchemaProperties, key),
+      `unexpected waitlist POST key: ${key}`,
+    );
+  }
+  assert.equal("capturedAt" in body, false);
+  assert.equal("v" in body, false);
+  assert.equal("marketingConsentTextVersion" in body, false);
+}
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.LEAD_FORMS_PORT ?? 0);
@@ -397,6 +424,12 @@ try {
     disabledPosts[0].body.sourceSite,
     "https://leasemate.singletonsd.com",
   );
+  assert.equal(
+    disabledPosts[0].body.consentTextVersion,
+    WAITLIST_CONSENT_TEXT_VERSION,
+  );
+  assert.equal(disabledPosts[0].body.marketingOptIn, false);
+  assertWaitlistPostKeys(disabledPosts[0].body);
 
   await page.unroute("https://api.singletonsd.com/v1/leads");
   const waitlistSuccess = await mockLeads(async () => ({
@@ -414,6 +447,135 @@ try {
   await page.waitForSelector("[data-waitlist-form-success]:not([hidden])");
   assert.equal(waitlistSuccess.length, 1);
   assert.equal(waitlistSuccess[0].body.formType, "waitlist");
+  assert.equal(waitlistSuccess[0].body.sourcePage, "/waitlist");
+  assert.equal(
+    waitlistSuccess[0].body.consentTextVersion,
+    WAITLIST_CONSENT_TEXT_VERSION,
+  );
+  assert.equal(waitlistSuccess[0].body.marketingOptIn, false);
+  assertWaitlistPostKeys(waitlistSuccess[0].body);
+
+  {
+    const utmContext = await browser.newContext({
+      ignoreHTTPSErrors: true,
+    });
+    await utmContext.route("https://support.singletonsd.com/**", (route) =>
+      route.abort(),
+    );
+    await utmContext.addInitScript(() => {
+      let lastOptions;
+      window.turnstile = {
+        render(container, options) {
+          lastOptions = options;
+          if (container instanceof HTMLElement) {
+            container.dataset.turnstileReady = "true";
+          }
+          queueMicrotask(() => options?.callback?.("test-turnstile-token"));
+          return "widget-utm";
+        },
+        reset() {
+          queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
+        },
+        remove() {},
+      };
+    });
+    const utmPage = await utmContext.newPage();
+    const utmPosts = [];
+    try {
+      await utmPage.route(
+        "https://leasemate.singletonsd.com/**",
+        async (route) => {
+          const url = new URL(route.request().url());
+          const localUrl = `${origin}${url.pathname}${url.search}`;
+          const response = await route.fetch({ url: localUrl });
+          await route.fulfill({ response });
+        },
+      );
+      await utmPage.route("https://analytics.singletonsd.com/**", (route) =>
+        route.abort(),
+      );
+      await utmPage.route("https://challenges.cloudflare.com/**", (route) =>
+        route.abort(),
+      );
+      await utmPage.route(
+        "https://api.singletonsd.com/v1/leads",
+        async (route) => {
+          const request = route.request();
+          const body = request.postDataJSON();
+          utmPosts.push(body);
+          await route.fulfill({
+            status: 202,
+            contentType: "application/json",
+            body: JSON.stringify({
+              id: "550e8400-e29b-41d4-a716-446655440099",
+            }),
+          });
+        },
+      );
+      await utmPage.goto(WAITLIST_UTM_URL, { waitUntil: "networkidle" });
+      const consentLabel = await utmPage
+        .locator("label:has(#waitlist-consent)")
+        .innerText();
+      const marketingLabel = await utmPage
+        .locator("label:has(#waitlist-marketing)")
+        .innerText();
+      const notice = await utmPage
+        .locator("[data-waitlist-form-notice]")
+        .innerText();
+      assert.match(
+        consentLabel,
+        /I have read the LeaseMate Waitlist Privacy Notice and agree to join the LeaseMate waitlist/,
+      );
+      assert.match(
+        marketingLabel,
+        /Optional: email me news, tips and offers about LeaseMate/,
+      );
+      assert.doesNotMatch(marketingLabel, /Unchecked by default/);
+      assert.match(notice, /See our LeaseMate Waitlist Privacy Notice/);
+      assert.equal(
+        await utmPage.locator("#waitlist-marketing").isChecked(),
+        false,
+      );
+      await utmPage.locator("#waitlist-name").fill("Ada Lovelace");
+      await utmPage.locator("#waitlist-email").fill("ada@example.com");
+      await utmPage.locator("#waitlist-consent").check();
+      await utmPage.waitForFunction(
+        () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+      );
+      await utmPage.locator("[data-waitlist-form-submit]").click();
+      await utmPage.waitForSelector(
+        "[data-waitlist-form-success]:not([hidden])",
+      );
+      const successText = await utmPage
+        .locator("[data-waitlist-form-success]")
+        .innerText();
+      assert.match(successText, /early access is ready/);
+      assert.equal(utmPosts.length, 1);
+      const sent = utmPosts[0];
+      assert.equal(sent.utmSource, "instagram");
+      assert.equal(sent.utmMedium, "social");
+      assert.equal(sent.utmCampaign, "waitlist-launch");
+      assert.equal(sent.utmContent, "bio");
+      assert.equal("utmTerm" in sent, false);
+      assert.equal(sent.landingPage, sanitiseLandingPage(WAITLIST_UTM_URL));
+      assert.equal(
+        sent.landingPage,
+        "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio",
+      );
+      assert.equal("referrer" in sent, false);
+      assert.equal(sent.sourcePage, "/waitlist");
+      assert.equal(sent.sourceSite, "https://leasemate.singletonsd.com");
+      assert.equal(sent.formType, "waitlist");
+      assert.equal(sent.product, "leasemate");
+      assert.equal(sent.feature, "waitlist");
+      assert.equal(sent.consent, true);
+      assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
+      assert.equal(sent.marketingOptIn, false);
+      assertWaitlistPostKeys(sent);
+    } finally {
+      await utmContext.close();
+    }
+  }
 
   const failContext = await browser.newContext();
   await failContext.route("https://support.singletonsd.com/**", (route) =>

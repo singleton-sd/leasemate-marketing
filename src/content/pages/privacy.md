@@ -68,10 +68,22 @@ If you send a deletion or other privacy request to us directly, we will log it a
 - Information collected by Cloudflare Turnstile to check that a form is being submitted by a person and not a bot.
 - If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system.
 - [PLACEHOLDER: analytics or cookies used on the marketing site, if any]
-
-If you join our waitlist or opt in, we may email you about LeaseMate. Every marketing email has an unsubscribe link; we action unsubscribe requests within 5 working days. We never use lead or tenant information for marketing.
+- Your email address, if you join the waitlist.
+- A record of what you agreed to on the form (the wording shown, which boxes you ticked, when, and which page), and when you unsubscribe.
+- Which link or post brought you to the form (UTM source, medium, campaign and content).
+- Your IP address and browser details when you submit the form.
 
 We do not intentionally collect sensitive information (such as health or racial information). Please do not include it in LeaseMate unless the law requires it.
+
+### 4.4 Waitlist and early-access emails
+
+If you join the LeaseMate waitlist, we will use your email address to email you when early access is ready. We send this email because you asked us to when you joined the waitlist. It is an email from us about LeaseMate, so it tells you who we are and includes an unsubscribe link. If you unsubscribe, we will stop emailing you and take you off the waitlist; we keep only your email address and the date you unsubscribed so that we do not email you again. We action unsubscribe requests as soon as we can, and always within 5 business days. You do not need to tick the optional box to receive this email.
+
+If early access is not ready within 12 months, we will delete your waitlist details (including your name, organisation, IP address, browser details, the link or post that brought you here, and the consent record) and we will not email you. We may keep only your email address and the fact that the 12 months ended, so we do not email you by mistake.
+
+### 4.5 Optional marketing emails
+
+If you tick the optional box on the waitlist form, we will also send you occasional news, tips and offers about LeaseMate by email, until you unsubscribe. The box is unticked by default, and you can join the waitlist without ticking it. Every email says that Singleton Software Pty Ltd as trustee for the Singleton Trust (ABN 80 117 420 830) sent it, tells you how to contact us, and includes an unsubscribe link; you can also reply to the email with "unsubscribe" or email support@leasemate.singletonsd.com. We action unsubscribe requests as soon as we can, and always within 5 business days. We never use lead, applicant or tenant information (information about people who deal with our customers through LeaseMate) for marketing.
 
 ## 5. How we collect personal information
 

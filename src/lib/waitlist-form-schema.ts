@@ -44,7 +44,8 @@ export const waitlistFormSchema = z.object({
     .regex(SAFE_EMAIL_RE, "Enter a valid email address."),
   company: optionalPlainText(SAFE_COMPANY_MAX, "Organisation"),
   consent: z.literal(true, {
-    error: "Please confirm you have read the privacy policy.",
+    error:
+      "Please confirm you have read the LeaseMate Waitlist Privacy Notice.",
   }),
   marketingOptIn: z.boolean(),
   website: optionalPlainText(SAFE_WEBSITE_MAX, "Website"),

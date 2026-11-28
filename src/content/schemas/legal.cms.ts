@@ -35,3 +35,10 @@ export const termsPageCms = {
   name: "terms",
   fields: [templateField("terms"), ...legalCmsFields],
 };
+
+export const waitlistPrivacyPageCms = {
+  file: "src/content/pages/waitlist-privacy.md",
+  label: "Waitlist Privacy Notice",
+  name: "waitlist-privacy",
+  fields: [templateField("waitlist-privacy"), ...legalCmsFields],
+};

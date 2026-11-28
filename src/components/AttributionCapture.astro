@@ -1,0 +1,12 @@
+---
+/**
+ * Client-only first-touch attribution. Independent of the Umami tracker.
+ * First touch wins for 90 days under localStorage key ssd:attribution.
+ */
+---
+
+<script>
+  import { capture } from "@singleton-sd/analytics-kit";
+
+  capture();
+</script>

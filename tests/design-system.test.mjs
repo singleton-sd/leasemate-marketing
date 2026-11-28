@@ -81,6 +81,8 @@ test("header and footer expose the LeaseMate IA", async () => {
   assert.match(footer, /site-footer__heading/);
   assert.match(footer, /house owners and lease holders in Victoria/);
   assert.match(footer, /© 2026 LeaseMate/);
+  assert.match(footer, /Waitlist Privacy Notice/);
+  assert.match(footer, /waitlist-privacy/);
 
   assert.deepEqual(
     primaryNav.map((item) => item.href),

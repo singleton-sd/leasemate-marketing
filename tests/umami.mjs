@@ -31,6 +31,7 @@ const defaultDistDir = path.join(rootDir, "dist");
 const ATTRIBUTION_KEY = "ssd:attribution";
 const ATTRIBUTION_FIXTURE = JSON.stringify({
   v: 1,
+  capturedAt: "2026-11-28T02:11:00.000Z",
   utmSource: "keep",
 });
 const SCRIPT_STUB = "window.umami={track:function(){}};";
@@ -361,6 +362,10 @@ assert.ok(
 assert.ok(
   builtRoutes.includes("/privacy/"),
   "privacy (waitlist privacy policy) must be in the built page list",
+);
+assert.ok(
+  builtRoutes.includes("/waitlist-privacy/"),
+  "waitlist privacy notice must be in the built page list",
 );
 const requiredRoutes = ["/waitlist/", "/privacy/", "/waitlist-privacy/"];
 const onRoutes = [

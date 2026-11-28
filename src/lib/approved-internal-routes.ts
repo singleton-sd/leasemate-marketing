@@ -5,5 +5,6 @@ export const approvedInternalRoutes = [
   "/contact",
   "/waitlist",
   "/privacy",
+  "/waitlist-privacy",
   "/terms",
 ] as const;

@@ -51,6 +51,7 @@ test("Decap pages collection is generated per page file", async () => {
   assert.match(config, /file: src\/content\/pages\/waitlist\.md/);
   assert.match(config, /file: src\/content\/pages\/privacy\.md/);
   assert.match(config, /file: src\/content\/pages\/terms\.md/);
+  assert.match(config, /file: src\/content\/pages\/waitlist-privacy\.md/);
   assert.match(config, /name: template/);
   assert.match(config, /widget: hidden/);
   assert.doesNotMatch(config, /poc-inkads-marketing/);

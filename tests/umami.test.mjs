@@ -111,6 +111,7 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /PREVIEW_BASE_PATH/);
   assert.match(harness, /builtRoutes\.includes\("\/waitlist\/"\)/);
   assert.match(harness, /builtRoutes\.includes\("\/privacy\/"\)/);
+  assert.match(harness, /\/waitlist-privacy\//);
 });
 
 test("lead intake and attribution stay independent of analytics init", async () => {
@@ -130,9 +131,23 @@ test("lead intake and attribution stay independent of analytics init", async () 
     new URL("src/components/UmamiAnalytics.astro", root),
     "utf8",
   );
+  const layout = await readFile(
+    new URL("src/layouts/BaseLayout.astro", root),
+    "utf8",
+  );
+  const captureComponent = await readFile(
+    new URL("src/components/AttributionCapture.astro", root),
+    "utf8",
+  );
   assert.doesNotMatch(leadIntake, /@singleton-sd\/analytics-kit/);
-  assert.doesNotMatch(waitlist, /@singleton-sd\/analytics-kit/);
+  assert.match(waitlist, /from ["']@singleton-sd\/analytics-kit["']/);
+  assert.match(waitlist, /submitLead\(/);
+  assert.doesNotMatch(waitlist, /sessionStorage|utm_source/);
   assert.doesNotMatch(contact, /@singleton-sd\/analytics-kit/);
   assert.doesNotMatch(leadIntake, /utmSource|ssd:attribution/);
   assert.doesNotMatch(widget, /localStorage/);
+  assert.doesNotMatch(widget, /capture\(|get\(|submitLead\(/);
+  assert.match(layout, /AttributionCapture/);
+  assert.match(captureComponent, /capture\(\)/);
+  assert.doesNotMatch(captureComponent, /initAnalytics/);
 });
