@@ -32,7 +32,11 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.match(workflow, /branches:\s*\[main\]/);
   assert.match(workflow, /^permissions:\n {2}contents: read\n/m);
   assert.match(workflow, /persist-credentials:\s*false/);
-  assert.match(workflow, /pnpm\/action-setup@[0-9a-f]{40} # v6\.1\.1/);
+  assert.match(
+    workflow,
+    /uses:\s*singleton-sd\/\.github\/actions\/setup-pnpm-node@v1/,
+  );
+  assert.match(workflow, /actions\/download-artifact@[0-9a-f]{40} # v8\.0\.2/);
   assert.match(
     workflow,
     /actions\/create-github-app-token@[0-9a-f]{40} # v3\.3\.0/,
@@ -86,7 +90,13 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   );
   assert.match(workflow, /^permissions:\n {2}contents: read\n/m);
   assert.match(workflow, /persist-credentials:\s*false/);
-  assert.match(workflow, /pnpm\/action-setup@[0-9a-f]{40} # v6\.1\.1/);
+  assert.match(
+    workflow,
+    /uses:\s*singleton-sd\/\.github\/actions\/setup-pnpm-node@v1/,
+  );
+  assert.match(workflow, /actions\/download-artifact@[0-9a-f]{40} # v8\.0\.2/);
+  assert.match(workflow, /actions\/upload-artifact@[0-9a-f]{40} # v7\.0\.2/);
+  assert.match(workflow, /actions\/github-script@[0-9a-f]{40} # v8\.0\.0/);
   assert.match(workflow, /rossjrw\/pr-preview-action@[0-9a-f]{40} # v1\.8\.1/);
   assert.match(
     workflow,
@@ -249,6 +259,68 @@ test("Route 53 documentation names the expected CNAME target", async () => {
   );
   assert.match(deployment, /leasemate\.singletonsd\.com/);
   assert.match(deployment, /singleton-sd\.github\.io/);
+});
+
+test("CI workflow calls shared pages-build and security-scan at @v1", async () => {
+  const workflow = await readFile(
+    new URL(".github/workflows/ci.yml", root),
+    "utf8",
+  );
+  assert.match(workflow, /^permissions:\s*\{\}\s*$/m);
+  assert.match(
+    workflow,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/pages-build\.yml@v1/,
+  );
+  assert.match(
+    workflow,
+    /uses:\s*singleton-sd\/\.github\/\.github\/workflows\/security-scan\.yml@v1/,
+  );
+  assert.doesNotMatch(workflow, /pages-build\.yml@(main|v1\.\d+\.\d+)/);
+  assert.doesNotMatch(workflow, /security-scan\.yml@(main|v1\.\d+\.\d+)/);
+  assert.match(workflow, /turnstile_policy:\s*when-lead-intake-enabled/);
+  assert.match(workflow, /artifact_name:\s*ci-pages-dist/);
+  assert.match(workflow, /pull-requests:\s*read/);
+  assert.doesNotMatch(workflow, /id-token:\s*write/);
+  assert.doesNotMatch(workflow, /secrets:\s*inherit/);
+  assert.doesNotMatch(workflow, /pages-deploy\.yml/);
+  assert.doesNotMatch(workflow, /pages-build-app-config\.yml/);
+});
+
+test("third-party Actions in caller workflows are SHA-pinned", async () => {
+  const names = ["ci.yml", "pages.yml", "preview.yml"];
+  const tagPin = /uses:\s*(?!singleton-sd\/)[^\s@]+@(?:v\d+|main|master)\b/;
+  for (const name of names) {
+    const yaml = await readFile(
+      new URL(`.github/workflows/${name}`, root),
+      "utf8",
+    );
+    assert.doesNotMatch(yaml, tagPin, `${name} still has a tag-pinned uses`);
+    assert.doesNotMatch(
+      yaml,
+      /pnpm\/action-setup/,
+      `${name} uses the shared setup action`,
+    );
+  }
+});
+
+test("Dependabot groups weekly GitHub Actions updates", async () => {
+  const dependabot = await readFile(
+    new URL(".github/dependabot.yml", root),
+    "utf8",
+  );
+  assert.match(dependabot, /package-ecosystem:\s*github-actions/);
+  assert.match(dependabot, /interval:\s*weekly/);
+  assert.match(dependabot, /github-actions:\n {8}patterns:\n {10}- "\*"/);
+});
+
+test("README lists current GitHub workflows", async () => {
+  const readme = await readFile(new URL("README.md", root), "utf8");
+  assert.match(readme, /## Workflows/);
+  assert.match(readme, /`ci\.yml`/);
+  assert.match(readme, /`pages\.yml`/);
+  assert.match(readme, /`preview\.yml`/);
+  assert.match(readme, /pages-build\.yml@v1/);
+  assert.match(readme, /security-scan\.yml@v1/);
 });
 
 test("PostKit leftovers are not present", async () => {
