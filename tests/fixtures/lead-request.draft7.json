@@ -1,0 +1,248 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "sourceSite": {
+          "type": "string",
+          "enum": [
+            "https://singletonsd.com",
+            "https://www.singletonsd.com",
+            "https://inkads.poc.singletonsd.com",
+            "https://platform-kit.singletonsd.com",
+            "https://leasemate.singletonsd.com"
+          ]
+        },
+        "sourcePage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "submissionId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "feature": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "consent": {
+          "type": "boolean",
+          "const": true
+        },
+        "consentTextVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "marketingOptIn": {
+          "type": "boolean",
+          "default": false
+        },
+        "turnstileToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmContent": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmTerm": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "landingPage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "formType": {
+          "type": "string",
+          "const": "contact"
+        },
+        "product": {
+          "type": "string",
+          "enum": ["singleton_sd", "inkads", "platform_kit", "leasemate"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "sourceSite",
+        "submissionId",
+        "name",
+        "email",
+        "consent",
+        "consentTextVersion",
+        "turnstileToken",
+        "formType",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "sourceSite": {
+          "type": "string",
+          "enum": [
+            "https://singletonsd.com",
+            "https://www.singletonsd.com",
+            "https://inkads.poc.singletonsd.com",
+            "https://platform-kit.singletonsd.com",
+            "https://leasemate.singletonsd.com"
+          ]
+        },
+        "sourcePage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "submissionId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "feature": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "consent": {
+          "type": "boolean",
+          "const": true
+        },
+        "consentTextVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "marketingOptIn": {
+          "type": "boolean",
+          "default": false
+        },
+        "turnstileToken": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmContent": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "utmTerm": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "landingPage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "formType": {
+          "type": "string",
+          "const": "waitlist"
+        },
+        "product": {
+          "type": "string",
+          "enum": ["singleton_sd", "inkads", "platform_kit", "leasemate"]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "sourceSite",
+        "submissionId",
+        "name",
+        "email",
+        "consent",
+        "consentTextVersion",
+        "turnstileToken",
+        "formType",
+        "product"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

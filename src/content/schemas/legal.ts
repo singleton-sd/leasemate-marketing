@@ -18,3 +18,8 @@ export const termsPageSchema = z.object({
   template: z.literal("terms"),
   ...legalPageFields,
 });
+
+export const waitlistPrivacyPageSchema = z.object({
+  template: z.literal("waitlist-privacy"),
+  ...legalPageFields,
+});

@@ -32,8 +32,13 @@ const nojekyllPath = new URL(".nojekyll", distDir);
 const contactHtmlPath = new URL("contact/index.html", distDir);
 const waitlistHtmlPath = new URL("waitlist/index.html", distDir);
 const privacyHtmlPath = new URL("privacy/index.html", distDir);
+const waitlistPrivacyHtmlPath = new URL("waitlist-privacy/index.html", distDir);
 const termsHtmlPath = new URL("terms/index.html", distDir);
 const privacyMdPath = new URL("src/content/pages/privacy.md", repoRoot);
+const waitlistPrivacyMdPath = new URL(
+  "src/content/pages/waitlist-privacy.md",
+  repoRoot,
+);
 const termsMdPath = new URL("src/content/pages/terms.md", repoRoot);
 
 const homeMdPath = new URL("src/content/pages/home.md", repoRoot);
@@ -75,8 +80,10 @@ const [
   contactHtml,
   waitlistHtml,
   privacyHtml,
+  waitlistPrivacyHtml,
   termsHtml,
   privacyMd,
+  waitlistPrivacyMd,
   termsMd,
 ] = await Promise.all([
   readFile(indexHtmlPath, "utf8"),
@@ -86,8 +93,10 @@ const [
   readFile(contactHtmlPath, "utf8"),
   readFile(waitlistHtmlPath, "utf8"),
   readFile(privacyHtmlPath, "utf8"),
+  readFile(waitlistPrivacyHtmlPath, "utf8"),
   readFile(termsHtmlPath, "utf8"),
   readFile(privacyMdPath, "utf8"),
+  readFile(waitlistPrivacyMdPath, "utf8"),
   readFile(termsMdPath, "utf8"),
 ]);
 
@@ -168,6 +177,38 @@ testMetadata(
     assert.match(privacyHtml, /PLACEHOLDER/);
     assert.match(termsHtml, /href="\/privacy"/);
     assert.match(termsHtml, /href="\/pricing"/);
+  },
+);
+
+testMetadata(
+  "waitlist privacy notice is indexed with title and description",
+  () => {
+    const waitlistPrivacyDescription = getTextBetween(
+      waitlistPrivacyMd,
+      /description:\s*/i,
+      /\nupdated:/i,
+    )
+      .trim()
+      .replace(/^["']|["']$/g, "");
+    assert.match(
+      waitlistPrivacyHtml,
+      /<title>[^<]*LeaseMate Waitlist Privacy Notice[^<]*<\/title>/i,
+    );
+    const metaDescription = getNamedMetaContent(
+      waitlistPrivacyHtml,
+      "description",
+    );
+    assert.ok(
+      metaDescription,
+      'waitlist privacy page is missing <meta name="description">',
+    );
+    assert.equal(metaDescription, waitlistPrivacyDescription);
+    assert.match(
+      waitlistPrivacyHtml,
+      /<meta name="robots" content="index,follow"\s*\/?>/i,
+    );
+    assert.doesNotMatch(waitlistPrivacyHtml, /DRAFT — not in force/i);
+    assert.doesNotMatch(waitlistPrivacyHtml, /<blockquote>/i);
   },
 );
 
@@ -298,6 +339,10 @@ testMetadata("sitemap lists primary public routes", () => {
   assert.match(
     sitemapXml,
     /<loc>https:\/\/leasemate\.singletonsd\.com\/waitlist\/<\/loc>/,
+  );
+  assert.match(
+    sitemapXml,
+    /<loc>https:\/\/leasemate\.singletonsd\.com\/waitlist-privacy\/<\/loc>/,
   );
   assert.match(
     sitemapXml,

@@ -8,7 +8,7 @@ summary: Leave your details if you want to hear when LeaseMate is ready for earl
 status: Early access · a Singleton SD product
 submitLabel: Join waitlist
 successTitle: You're on the list.
-successBody: Thank you. We will email you when LeaseMate waitlist places open.
+successBody: Thank you. We will email the address you entered when early access is ready.
 openingSoonTitle: Waitlist opening soon
 openingSoonBody: The waitlist form is temporarily closed. Check back here soon.
 ---

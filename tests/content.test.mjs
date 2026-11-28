@@ -174,6 +174,10 @@ test("privacy and terms render draft legal content collections", async () => {
     privacy,
     /chat on this website.*Singleton SD's self-hosted support system/s,
   );
+  assert.match(privacy, /Your email address, if you join the waitlist\./);
+  assert.match(privacy, /### 4\.4 Waitlist and early-access emails/);
+  assert.match(privacy, /### 4\.5 Optional marketing emails/);
+  assert.doesNotMatch(privacy, /5 working days/);
   assert.match(privacy, /> \*\*.*legal review.*\*\*/i);
   assert.match(terms, /^template: terms$/m);
   assert.match(terms, /^draft: true$/m);
@@ -184,6 +188,30 @@ test("privacy and terms render draft legal content collections", async () => {
   assert.match(terms, /\[Privacy Policy\]\(\/privacy\)/);
   assert.match(terms, /\[pricing page\]\(\/pricing\)/);
   assert.match(terms, /\[PLACEHOLDER: ACN\]/);
+});
+
+test("waitlist privacy notice is published without a draft banner", async () => {
+  const page = await readFile(
+    new URL("../src/pages/waitlist-privacy.astro", import.meta.url),
+    "utf8",
+  );
+  const content = await readFile(
+    new URL("../src/content/pages/waitlist-privacy.md", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(page, /getEntry\("pages", "waitlist-privacy"\)/);
+  assert.match(page, /legal-section/);
+  assert.match(page, /legal-prose/);
+  assert.match(content, /^template: waitlist-privacy$/m);
+  assert.doesNotMatch(content, /^draft:\s*true$/m);
+  assert.doesNotMatch(content, /DRAFT — not in force/);
+  assert.match(content, /# LeaseMate Waitlist Privacy Notice/);
+  assert.match(content, /\*\*Last updated:\*\* 28 November 2026/);
+  assert.match(
+    content,
+    /LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trust \(ABN 80 117 420 830\)/,
+  );
 });
 
 test("retired audience and billing copy is gone from source pages", async () => {

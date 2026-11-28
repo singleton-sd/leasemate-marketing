@@ -5,7 +5,11 @@ import { z } from "astro/zod";
 import { contactPageSchema } from "./content/schemas/contact";
 import { featuresPageSchema } from "./content/schemas/features";
 import { homePageSchema } from "./content/schemas/home";
-import { privacyPageSchema, termsPageSchema } from "./content/schemas/legal";
+import {
+  privacyPageSchema,
+  termsPageSchema,
+  waitlistPrivacyPageSchema,
+} from "./content/schemas/legal";
 import { pricingPageSchema } from "./content/schemas/pricing";
 import { waitlistPageSchema } from "./content/schemas/waitlist";
 
@@ -19,6 +23,7 @@ const pages = defineCollection({
     waitlistPageSchema,
     privacyPageSchema,
     termsPageSchema,
+    waitlistPrivacyPageSchema,
   ]),
 });
 

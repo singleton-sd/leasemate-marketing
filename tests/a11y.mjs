@@ -23,6 +23,7 @@ const ROUTES = [
   "/contact/",
   "/waitlist/",
   "/privacy/",
+  "/waitlist-privacy/",
   "/terms/",
   "/missing-page-for-404",
 ];

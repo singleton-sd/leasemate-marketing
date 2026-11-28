@@ -39,9 +39,13 @@ test("privacy and terms pages use shared legal chrome", async () => {
     "utf8",
   );
   const terms = await readFile(new URL("src/pages/terms.astro", root), "utf8");
+  const waitlistPrivacy = await readFile(
+    new URL("src/pages/waitlist-privacy.astro", root),
+    "utf8",
+  );
   const styles = await readFile(new URL("src/styles/global.css", root), "utf8");
 
-  for (const page of [privacy, terms]) {
+  for (const page of [privacy, terms, waitlistPrivacy]) {
     assert.match(page, /BaseLayout/);
     assert.match(page, /legal-section/);
     assert.match(page, /legal-prose/);
