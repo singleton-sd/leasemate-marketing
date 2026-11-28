@@ -1,5 +1,5 @@
 # Build reads PUBLIC_* from Azure App Configuration over GitHub OIDC
-# via singleton-sd/.github pages-build-app-config.yml@v1 (id-token: write,
+# via singleton-sd/.github pages-build-app-config.yml (id-token: write,
 # no client secret). Deploy checks out for JamesIves (needs a git
 # directory), downloads dist, then mints the singleton-release App token
 # as its last setup step and deploys with that token only — never
@@ -24,7 +24,9 @@ permissions:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    uses: singleton-sd/.github/.github/workflows/pages-build-app-config.yml@v1
+    # SHA of the nested Azure OIDC login lockfile fix. Switch back to @v1
+    # after that commit is on the floating v1 tag.
+    uses: singleton-sd/.github/.github/workflows/pages-build-app-config.yml@523a6b2a0f009054d83dddae0537be166f4f1148
     permissions:
       contents: read
       id-token: write
