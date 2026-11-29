@@ -33,6 +33,7 @@ const ROUTES = [
   "/pricing/",
   "/contact/",
   "/waitlist/",
+  "/tools/rent-calculator/",
   "/privacy/",
   "/waitlist-privacy/",
   "/terms/",

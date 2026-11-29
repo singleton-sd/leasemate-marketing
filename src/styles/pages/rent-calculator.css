@@ -1,0 +1,171 @@
+.rent-calc-page {
+  padding-block: var(--lm-space-section);
+}
+
+.rent-calc-page h1 {
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  font-weight: var(--ssd-font-weight-bold);
+  line-height: 1.05;
+}
+
+.rent-calc-page__lead,
+.rent-calc-page__honesty {
+  max-width: 62ch;
+  margin-top: 1.25rem;
+  color: var(--lm-text-muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.rent-calc-page__noscript {
+  margin-top: 1.25rem;
+  color: var(--lm-text-muted);
+  line-height: 1.6;
+}
+
+.rent-calc {
+  margin-top: 2rem;
+}
+
+.rent-calc__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-card);
+  background: var(--lm-surface);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.rent-calc__help,
+.rent-calc__privacy,
+.rent-calc__cap-note {
+  margin-top: 0.5rem;
+  color: var(--lm-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.rent-calc__periods {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.rent-calc__period-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.rent-calc__period {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--lm-text);
+  font-weight: 500;
+}
+
+.rent-calc__period input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--lm-accent);
+}
+
+.rent-calc__results-title {
+  font-size: 1.125rem;
+  letter-spacing: -0.03em;
+}
+
+.rent-calc__result-list {
+  margin-top: 0.75rem;
+}
+
+.rent-calc__result-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--lm-border);
+  padding-block: 0.85rem;
+}
+
+.rent-calc__result-row dt {
+  color: var(--lm-text-muted);
+}
+
+.rent-calc__result-row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.rent-calc__working {
+  margin-top: 1.25rem;
+  border-radius: var(--lm-radius-card);
+  background: #000000;
+  padding: 1rem 1.15rem;
+}
+
+.rent-calc__working h3 {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+
+.rent-calc__working p,
+.rent-calc__working li {
+  margin-top: 0.5rem;
+  color: var(--lm-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.rent-calc__working ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.rent-calc__cav {
+  margin-top: 1.5rem;
+}
+
+.rent-calc__cav-url {
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+  color: var(--lm-text-dim);
+  font-size: 0.75rem;
+}
+
+.rent-calc-page__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 2rem;
+  border: 2px solid var(--lm-accent);
+  border-radius: var(--lm-radius-card);
+  background: var(--lm-surface);
+  padding: 1.25rem 1.5rem;
+}
+
+.rent-calc-page__cta-eyebrow {
+  font-weight: 700;
+}
+
+.rent-calc-page__cta-copy {
+  margin-top: 0.35rem;
+  color: var(--lm-text-muted);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .rent-calc__panel,
+  .rent-calc-page__cta {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

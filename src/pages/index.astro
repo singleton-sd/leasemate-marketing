@@ -3,6 +3,7 @@ import { getEntry } from "astro:content";
 import ButtonLink from "../components/ButtonLink.astro";
 import CtaBand from "../components/CtaBand.astro";
 import PageHero from "../components/PageHero.astro";
+import TrustStrip from "../components/TrustStrip.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { withBase } from "../lib/nav";
 import { requirePageData } from "../lib/require-page-data";
@@ -30,6 +31,8 @@ const base = import.meta.env.BASE_URL;
         variant="secondary"
       />
     </PageHero>
+
+    <TrustStrip />
 
     <CtaBand
       eyebrow="Early access"

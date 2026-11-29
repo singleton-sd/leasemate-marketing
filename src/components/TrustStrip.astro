@@ -1,0 +1,54 @@
+---
+interface Props {
+  placement?: "hero" | "footer";
+}
+
+const { placement = "hero" } = Astro.props;
+
+const claims = [
+  { title: "Built in Australia", aside: null },
+  { title: "Official CAV Form 1 wording stays locked", aside: null },
+  {
+    title: "We never hold rent or bond money.",
+    aside:
+      "Bonds are lodged with the official authority in your state or territory, not through LeaseMate.",
+  },
+] as const;
+---
+
+<section
+  class:list={[
+    "shell",
+    "trust-strip",
+    placement === "footer" && "trust-strip--footer",
+  ]}
+  aria-label="Why LeaseMate"
+  data-trust-strip={placement}
+>
+  <ul class="trust-strip__claims">
+    {
+      claims.map((claim) => (
+        <li class="trust-strip__item">
+          <span class="trust-strip__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+              <circle cx="12" cy="12" r="12" fill="currentColor" />
+              <path
+                d="M10.1 15.8 6.8 12.5l1.2-1.2 2.1 2.1 5-5 1.2 1.2z"
+                fill="#000000"
+              />
+            </svg>
+          </span>
+          <div>
+            <p class="trust-strip__title">{claim.title}</p>
+            {claim.aside ? (
+              <p class="trust-strip__aside">{claim.aside}</p>
+            ) : null}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="trust-strip__audience">
+    For house owners, lease holders (head tenants) and agents.
+  </p>
+</section>

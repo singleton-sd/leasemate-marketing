@@ -74,13 +74,14 @@ App Configuration store `ssd-global-appcs-build-prod-ae` over GitHub OIDC
 shared default; the `leasemate-marketing` label overrides them. GitHub
 repository variables are not the source of truth for these keys.
 
-| Key                             | Purpose                                                                                                                                      |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_LEAD_INTAKE_ENABLED`    | Build-time contact/waitlist POST                                                                                                             |
-| `PUBLIC_TURNSTILE_SITE_KEY`     | Cloudflare Turnstile site key baked into static JS when lead intake is on                                                                    |
-| `PUBLIC_CHATWOOT_WEBSITE_TOKEN` | Public Chatwoot website-inbox token for inbox "LeaseMate Marketing Site"                                                                     |
-| `PUBLIC_CHATWOOT_BASE_URL`      | Chatwoot origin. Production value: `https://support.singletonsd.com`                                                                         |
-| `PUBLIC_UMAMI_WEBSITE_ID`       | Public Umami website id for site "LeaseMate marketing". Production value: `728cb391-3289-40bc-b3f0-6230ecc412b5`. Tracker is off when unset. |
+| Key                                         | Purpose                                                                                                                                      |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_LEAD_INTAKE_ENABLED`                | Build-time contact/waitlist POST                                                                                                             |
+| `PUBLIC_TURNSTILE_SITE_KEY`                 | Cloudflare Turnstile site key baked into static JS when lead intake is on                                                                    |
+| `PUBLIC_CHATWOOT_WEBSITE_TOKEN`             | Public Chatwoot website-inbox token for inbox "LeaseMate Marketing Site"                                                                     |
+| `PUBLIC_CHATWOOT_BASE_URL`                  | Chatwoot origin. Production value: `https://support.singletonsd.com`                                                                         |
+| `PUBLIC_UMAMI_WEBSITE_ID`                   | Public Umami website id for site "LeaseMate marketing". Production value: `728cb391-3289-40bc-b3f0-6230ecc412b5`. Tracker is off when unset. |
+| `PUBLIC_WAITLIST_CLOSING_DATE_ANNOUNCEMENT` | Full closing-date announcement on `/waitlist/`. Empty or unset: the slot is not rendered. Do not invent a date; operators set this later.    |
 
 Bots change values through the Azure MCP connector (or the portal). Trigger a
 production rebuild with **workflow_dispatch** or **repository_dispatch**

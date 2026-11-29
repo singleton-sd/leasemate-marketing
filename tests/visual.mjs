@@ -540,6 +540,35 @@ const stateCaptures = [
     },
   },
   {
+    origin: prOrigin,
+    urlPath: "tools/rent-calculator",
+    query: "",
+    id: "rent-calculator-filled",
+    viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
+    prepare: async (page) => {
+      await page.locator("#rent-amount").waitFor();
+      await page.locator("#rent-amount").fill("450");
+      await page
+        .locator('[data-rent-result="monthly"]')
+        .filter({ hasText: "$1,955.36" })
+        .waitFor();
+      await page.locator("#rent-amount").blur();
+    },
+  },
+  {
+    origin: prOrigin,
+    urlPath: "tools/rent-calculator",
+    query: "",
+    id: "rent-calculator-over-cap",
+    viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
+    prepare: async (page) => {
+      await page.locator("#rent-amount").waitFor();
+      await page.locator("#rent-amount").fill("100001");
+      await page.locator("[data-rent-amount-error]").waitFor();
+      await page.locator("#rent-amount").blur();
+    },
+  },
+  {
     origin: waitlistOrigin,
     urlPath: "contact",
     query: "",

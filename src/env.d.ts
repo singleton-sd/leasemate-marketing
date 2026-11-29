@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_CHATWOOT_WEBSITE_TOKEN?: string;
   readonly PUBLIC_CHATWOOT_BASE_URL?: string;
   readonly PUBLIC_UMAMI_WEBSITE_ID?: string;
+  readonly PUBLIC_WAITLIST_CLOSING_DATE_ANNOUNCEMENT?: string;
 }
 
 interface ImportMeta {

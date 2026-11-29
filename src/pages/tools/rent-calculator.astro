@@ -1,0 +1,50 @@
+---
+import ButtonLink from "../../components/ButtonLink.astro";
+import RentCalculatorIsland from "../../components/RentCalculatorIsland";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { withBase } from "../../lib/nav";
+import "../../styles/pages/rent-calculator.css";
+
+const title = "Rent calculator | LeaseMate";
+const description =
+  "Convert rent between weekly, fortnightly, monthly and yearly using the usual Consumer Affairs Victoria method. Nothing you type is stored or sent anywhere.";
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={title} description={description}>
+  <main id="main-content">
+    <section class="shell rent-calc-page" aria-labelledby="page-title">
+      <h1 id="page-title">Rent calculator</h1>
+      <p class="rent-calc-page__lead">
+        Convert rent between weekly, fortnightly, monthly and yearly. Enter an
+        amount, pick the period, and all four periods update as you type.
+      </p>
+      <p class="rent-calc-page__honesty">
+        This is a helper that applies the usual Consumer Affairs Victoria
+        method. It is not an official CAV tool and not legal advice. LeaseMate
+        is being built; signing is not live.
+      </p>
+      <noscript>
+        <p class="rent-calc-page__noscript" data-rent-calc-noscript="">
+          This calculator needs JavaScript. It still collects nothing: nothing
+          you type is stored or sent anywhere.
+        </p>
+      </noscript>
+      <RentCalculatorIsland client:load />
+      <div class="rent-calc-page__cta">
+        <div>
+          <p class="rent-calc-page__cta-eyebrow">
+            Want to know when LeaseMate opens?
+          </p>
+          <p class="rent-calc-page__cta-copy">
+            Join the waitlist. The calculator works whether or not you join.
+          </p>
+        </div>
+        <ButtonLink
+          href={withBase("/waitlist", base)}
+          label="Join the waitlist"
+        />
+      </div>
+    </section>
+  </main>
+</BaseLayout>

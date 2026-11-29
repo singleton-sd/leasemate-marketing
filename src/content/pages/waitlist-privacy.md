@@ -2,12 +2,12 @@
 template: waitlist-privacy
 title: "LeaseMate Waitlist Privacy Notice"
 description: "How LeaseMate uses the details you give when you join the waitlist, including early-access and optional marketing emails."
-updated: "28 November 2026"
+updated: "29 November 2026"
 ---
 
 # LeaseMate Waitlist Privacy Notice
 
-**Last updated:** 28 November 2026
+**Last updated:** 29 November 2026
 
 ## Who we are
 
@@ -24,6 +24,8 @@ If you use the chat on this website, messages you send (and your name and email 
 ## Why we collect it
 
 We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. It tells you who we are and includes an unsubscribe link. You do not need to tick the optional box to receive it.
+
+Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day you start using LeaseMate. You do not need to tick the optional box to get it. The standard price at launch will be published on the LeaseMate site before we send early-access invitations. Everyone who joins the waitlist before it closes will get this discount. We will announce the closing date on the waitlist page at least 7 days before it closes. We will confirm these terms, including the standard price, when we send early-access invitations, and apply the discount when you start. If we send invitations without giving at least 7 days' notice of a closing date, or we close the list earlier than the date we announced, everyone who has joined by the later of that announced date and the time the invitations are sent will still get the discount.
 
 If you tick the optional box (unticked by default), we will also email occasional news, tips and offers about LeaseMate until you unsubscribe. Those emails identify us by our legal name and ABN, tell you how to contact us, and include an unsubscribe link. You can also reply "unsubscribe" or email support@leasemate.singletonsd.com.
 
@@ -43,7 +45,7 @@ We do not sell your personal information.
 
 ## Unsubscribe and how long we keep it
 
-You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details except your email address and the date you unsubscribed, which we keep so we do not email you again.
+You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details except your email address and the date you unsubscribed, which we keep so we do not email you again. Unsubscribing does not cancel the founding member discount if you later start during early access.
 
 If early access is not ready within 12 months, we will delete your waitlist details (including your name, organisation, IP address, browser details, the link or post that brought you here, and the consent record) and we will not email you. We may keep only your email address and the fact that the 12 months ended, so we do not email you by mistake.
 

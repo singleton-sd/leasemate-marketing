@@ -1,46 +1,98 @@
 ---
 import { getEntry } from "astro:content";
+import TrustStrip from "../components/TrustStrip.astro";
 import WaitlistForm from "../components/WaitlistForm.astro";
-import MetaPair from "../components/MetaPair.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { waitlistClosingDateAnnouncement } from "../lib/waitlist-closing-date";
+import { withBase } from "../lib/nav";
 import { requirePageData } from "../lib/require-page-data";
-import "../styles/pages/contact.css";
+import {
+  WAITLIST_OFFER_FOOTNOTE,
+  WAITLIST_OFFER_LINE,
+} from "../lib/waitlist-offer";
+import "../styles/pages/waitlist.css";
 
 const {
   title,
   description,
-  eyebrow = "Waitlist",
   headline,
   summary,
-  status = "Early access · a Singleton SD product",
-  submitLabel = "Join waitlist",
-  successTitle = "You're on the list.",
-  successBody = "Thank you. We will email the address you entered when early access is ready.",
+  submitLabel = "Join the waitlist",
+  successTitle = "You're on the waitlist.",
+  successBody = "Thank you. We will email the address you entered when early access is ready. We will confirm the founding member terms, including the standard price, in that invitation.",
   openingSoonTitle = "Waitlist opening soon",
   openingSoonBody = "The waitlist form is temporarily closed. Check back here soon.",
 } = requirePageData(await getEntry("pages", "waitlist"), "waitlist");
+
+const base = import.meta.env.BASE_URL;
+const closingDateAnnouncement = waitlistClosingDateAnnouncement(
+  import.meta.env.PUBLIC_WAITLIST_CLOSING_DATE_ANNOUNCEMENT,
+);
 ---
 
 <BaseLayout title={title} description={description}>
   <main id="main-content">
-    <section class="shell contact-page" aria-labelledby="page-title">
-      <div class="contact-page__copy">
-        <p class="eyebrow">{eyebrow}</p>
+    <section class="shell waitlist-landing" aria-labelledby="page-title">
+      <div class="waitlist-landing__copy">
+        <p class="waitlist-landing__badge">Coming soon</p>
         <h1 id="page-title">{headline}</h1>
-        <p class="contact-page__lead">{summary}</p>
-        <div class="contact-page__meta">
-          <MetaPair label="Status" value={status} />
-        </div>
+        <p class="waitlist-landing__lead">{summary}</p>
+        <p class="waitlist-landing__audiences-label">Who LeaseMate is for</p>
+        <ul class="waitlist-landing__audiences">
+          <li>
+            <p class="waitlist-landing__audience-name">House owners</p>
+          </li>
+          <li>
+            <p class="waitlist-landing__audience-name">
+              Lease holders (head tenants)
+            </p>
+          </li>
+          <li>
+            <p class="waitlist-landing__audience-name">Agents</p>
+          </li>
+        </ul>
+        <p class="waitlist-landing__tools">
+          <a
+            class="text-link"
+            href={withBase("/tools/rent-calculator", base)}
+            data-waitlist-calculator-link=""
+          >
+            Rent calculator
+          </a>
+        </p>
       </div>
-      <div class="contact-page__form">
-        <WaitlistForm
-          submitLabel={submitLabel}
-          successTitle={successTitle}
-          successBody={successBody}
-          openingSoonTitle={openingSoonTitle}
-          openingSoonBody={openingSoonBody}
-        />
+      <div class="waitlist-landing__aside">
+        <div class="waitlist-landing__form-card">
+          <WaitlistForm
+            submitLabel={submitLabel}
+            successTitle={successTitle}
+            successBody={successBody}
+            openingSoonTitle={openingSoonTitle}
+            openingSoonBody={openingSoonBody}
+          />
+        </div>
+        {
+          closingDateAnnouncement ? (
+            <p class="waitlist-landing__closing" data-waitlist-closing-date="">
+              {closingDateAnnouncement}
+            </p>
+          ) : null
+        }
+        <aside
+          class="waitlist-landing__offer"
+          aria-labelledby="waitlist-offer-heading"
+          data-waitlist-offer=""
+        >
+          <h2 id="waitlist-offer-heading" class="sr-only">
+            Founding member offer
+          </h2>
+          <p class="waitlist-landing__offer-line">{WAITLIST_OFFER_LINE}</p>
+          <p class="waitlist-landing__offer-footnote">
+            {WAITLIST_OFFER_FOOTNOTE}
+          </p>
+        </aside>
       </div>
     </section>
+    <TrustStrip placement="footer" />
   </main>
 </BaseLayout>

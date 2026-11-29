@@ -6,16 +6,35 @@ import { TEST_UMAMI_WEBSITE_ID, UMAMI_DOMAINS } from "./umami-fixtures.mjs";
 
 const root = new URL("../", import.meta.url);
 
+async function listAstroPages(dir, prefix = "") {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const pages = [];
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      pages.push(
+        ...(await listAstroPages(
+          new URL(`${entry.name}/`, dir),
+          `${prefix}${entry.name}/`,
+        )),
+      );
+      continue;
+    }
+    if (entry.name.endsWith(".astro")) {
+      pages.push(`${prefix}${entry.name}`);
+    }
+  }
+  return pages;
+}
+
 test("every page under src/pages uses BaseLayout", async () => {
   const dir = new URL("src/pages/", root);
-  const entries = await readdir(dir);
-  const pages = entries.filter((name) => name.endsWith(".astro"));
+  const pages = await listAstroPages(dir);
   assert.ok(pages.length > 0, "expected Astro pages");
   for (const name of pages) {
     const source = await readFile(new URL(name, dir), "utf8");
     assert.match(
       source,
-      /import BaseLayout from ["']\.\.\/layouts\/BaseLayout\.astro["']/,
+      /import BaseLayout from ["'](?:\.\.\/)+layouts\/BaseLayout\.astro["']/,
       `${name} must use BaseLayout so Umami init runs on every page`,
     );
   }
@@ -113,6 +132,18 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /builtRoutes\.includes\("\/waitlist\/"\)/);
   assert.match(harness, /builtRoutes\.includes\("\/privacy\/"\)/);
   assert.match(harness, /\/waitlist-privacy\//);
+});
+
+test("rent calculator fires rent_calc_used with no amount or period", async () => {
+  const island = await readFile(
+    new URL("src/components/RentCalculatorIsland.tsx", root),
+    "utf8",
+  );
+  assert.match(island, /from ["']@singleton-sd\/analytics-kit["']/);
+  assert.match(island, /trackEvent\("rent_calc_used"\)/);
+  assert.doesNotMatch(island, /trackEvent\("[^"]+",/);
+  assert.doesNotMatch(island, /submitLead\(/);
+  assert.doesNotMatch(island, /initAnalytics\(/);
 });
 
 test("lead intake and attribution stay independent of analytics init", async () => {
