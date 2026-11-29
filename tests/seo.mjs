@@ -33,10 +33,10 @@ const notFoundHtmlPath = new URL("404.html", distDir);
 const robotsTxtPath = new URL("robots.txt", distDir);
 const sitemapXmlPath = new URL("sitemap.xml", distDir);
 const ogImagePath = new URL("og-image.png", distDir);
-const emailLockupPath = new URL(
+const emailLockupRels = [
   "brand/email/leasemate-lockup-on-light@2x.png",
-  distDir,
-);
+  "brand/email/leasemate-lockup-on-dark@2x.png",
+];
 const nojekyllPath = new URL(".nojekyll", distDir);
 const contactHtmlPath = new URL("contact/index.html", distDir);
 const waitlistHtmlPath = new URL("waitlist/index.html", distDir);
@@ -244,11 +244,13 @@ testMetadata("Open Graph and Twitter cards reference production domain", () => {
   assert.match(indexHtml, /name="twitter:card" content="summary_large_image"/i);
 });
 
-testMetadata("email lockup PNG is published for Listmonk", () => {
-  assert.ok(
-    existsSync(fileURLToPath(emailLockupPath)),
-    "Missing dist/brand/email/leasemate-lockup-on-light@2x.png",
-  );
+testMetadata("email lockup PNGs are published for Listmonk", () => {
+  for (const rel of emailLockupRels) {
+    assert.ok(
+      existsSync(fileURLToPath(new URL(rel, distDir))),
+      `Missing dist/${rel}`,
+    );
+  }
   assert.doesNotMatch(robotsTxt, /Disallow:\s*\/brand/i);
 });
 
