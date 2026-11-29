@@ -19,9 +19,11 @@
  * - `manifest.json` — includes `summary` for CI gating
  *
  * Extra interaction shots (hover, focus, open mobile nav, contact and waitlist
- * form states) are captured from this harness only. The lead-intake-on dist is
- * built here with PUBLIC_LEAD_INTAKE_ENABLED=true and is never used for the
- * shipped preview/production config.
+ * form states) are captured from this harness and compared to the same
+ * interactions on the PR-base rebuild. Form states use a lead-intake-on dist
+ * of both the PR and the base SHA (PUBLIC_LEAD_INTAKE_ENABLED=true). That dist
+ * is never used for the shipped preview/production config. A state is `new`
+ * only when the baseline cannot produce it.
  *
  * Capture always exits 0 on successful screenshots. Use `pnpm test:visual:gate`
  * (or CI job `visual-review`) to fail when routes are `changed` or `new`.
@@ -53,6 +55,7 @@ import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { chromium } from "playwright";
 import { buildReportHtml } from "./visual-report-html.mjs";
+import { visualCaptureStatus } from "./visual-status.mjs";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const distDir = path.join(rootDir, "dist");
@@ -274,7 +277,7 @@ async function screenshotPage(
     if (status >= 400 && !(allowNotFound && status === 404)) {
       return { ok: false, status };
     }
-    if (prepare) {
+    if (prepare && status !== 404) {
       await prepare(page);
     }
     await page.screenshot({
@@ -302,14 +305,13 @@ async function waitForContactForm(page) {
   });
 }
 
-function ensureWaitlistDist() {
-  const out = path.join(rootDir, "test-results", "dist-waitlist-on");
-  mkdirSync(path.dirname(out), { recursive: true });
+function ensureWaitlistDist(cwd, dest) {
+  mkdirSync(path.dirname(dest), { recursive: true });
   const result = spawnSync(
     "pnpm",
-    ["exec", "astro", "build", "--outDir", out],
+    ["exec", "astro", "build", "--outDir", dest],
     {
-      cwd: rootDir,
+      cwd,
       env: {
         ...process.env,
         PUBLIC_LEAD_INTAKE_ENABLED: "true",
@@ -320,9 +322,11 @@ function ensureWaitlistDist() {
     },
   );
   if (result.status !== 0) {
-    throw new Error("Failed to build waitlist-on dist for visual captures.");
+    throw new Error(
+      `Failed to build waitlist-on dist for visual captures at ${dest}.`,
+    );
   }
-  return out;
+  return dest;
 }
 
 function padPng(img, width, height) {
@@ -380,10 +384,30 @@ if (!skipBase && baseDistDir) {
   baseOrigin = `http://127.0.0.1:${basePort}`;
 }
 
-const waitlistDist = ensureWaitlistDist();
+const waitlistDist = ensureWaitlistDist(
+  rootDir,
+  path.join(rootDir, "test-results", "dist-waitlist-on"),
+);
 const waitlistServer = createStaticServer(waitlistDist, basePath);
 const waitlistPort = await listen(waitlistServer, 0);
 const waitlistOrigin = `http://127.0.0.1:${waitlistPort}`;
+
+let waitlistBaseOrigin = null;
+let waitlistBaseServer = null;
+if (!skipBase && baseDistDir) {
+  const baseRoot = path.dirname(baseDistDir);
+  const dest = path.join(rootDir, "test-results", "dist-waitlist-on-base");
+  try {
+    ensureWaitlistDist(baseRoot, dest);
+    waitlistBaseServer = createStaticServer(dest, basePath);
+    const waitlistBasePort = await listen(waitlistBaseServer, 0);
+    waitlistBaseOrigin = `http://127.0.0.1:${waitlistBasePort}`;
+  } catch (err) {
+    console.warn(
+      `Base waitlist-on dist unavailable; form states will be new. ${err}`,
+    );
+  }
+}
 
 const routes = collectHtmlRoutes();
 assert.ok(routes.length > 0, "Expected at least one HTML route in dist/");
@@ -401,9 +425,12 @@ const defaultViewports = [
 
 const routeCaptures = routes.map((route) => ({
   origin: prOrigin,
+  baseOrigin,
+  useRemoteBaseFallback: true,
   urlPath: route.urlPath,
   query: "",
   id: routeSlug(route.urlPath),
+  label: `${route.urlPath || "/"}`,
   viewports: defaultViewports,
   compareBase: true,
   prepare: null,
@@ -416,7 +443,6 @@ const stateCaptures = [
     query: "",
     id: "home-hover-primary",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await page.locator(".button-link--primary").first().hover();
     },
@@ -427,7 +453,6 @@ const stateCaptures = [
     query: "",
     id: "home-focus-primary",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await page.locator(".button-link--primary").first().focus();
     },
@@ -438,7 +463,6 @@ const stateCaptures = [
     query: "",
     id: "home-mobile-menu",
     viewports: [VIEWPORTS.mobile, VIEWPORTS["mobile-375"]],
-    compareBase: false,
     prepare: async (page) => {
       await page.locator("[data-nav-toggle]").click();
       await page.locator("#site-primary-nav.is-open").waitFor();
@@ -450,7 +474,6 @@ const stateCaptures = [
     query: "",
     id: "waitlist-idle",
     viewports: defaultViewports,
-    compareBase: false,
     prepare: async (page) => {
       await waitForWaitlistForm(page);
     },
@@ -461,7 +484,6 @@ const stateCaptures = [
     query: "",
     id: "waitlist-focus",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await waitForWaitlistForm(page);
       await page.locator("#waitlist-name").focus();
@@ -473,7 +495,6 @@ const stateCaptures = [
     query: "",
     id: "waitlist-invalid",
     viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
-    compareBase: false,
     prepare: async (page) => {
       await waitForWaitlistForm(page);
       await page.locator("[data-waitlist-form-submit]").click();
@@ -486,7 +507,6 @@ const stateCaptures = [
     query: "",
     id: "waitlist-hover-submit",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await waitForWaitlistForm(page);
       await page.locator("[data-waitlist-form-submit]").hover();
@@ -498,7 +518,6 @@ const stateCaptures = [
     query: "",
     id: "waitlist-success",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await page.route(
         "https://api.singletonsd.com/v1/leads",
@@ -526,7 +545,6 @@ const stateCaptures = [
     query: "",
     id: "contact-idle",
     viewports: defaultViewports,
-    compareBase: false,
     prepare: async (page) => {
       await waitForContactForm(page);
     },
@@ -537,7 +555,6 @@ const stateCaptures = [
     query: "",
     id: "contact-focus",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await waitForContactForm(page);
       await page.locator("#contact-name").focus();
@@ -549,7 +566,6 @@ const stateCaptures = [
     query: "",
     id: "contact-invalid",
     viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
-    compareBase: false,
     prepare: async (page) => {
       await waitForContactForm(page);
       await page.locator("[data-contact-form-submit]").click();
@@ -562,7 +578,6 @@ const stateCaptures = [
     query: "",
     id: "contact-success",
     viewports: [VIEWPORTS.desktop],
-    compareBase: false,
     prepare: async (page) => {
       await page.route(
         "https://api.singletonsd.com/v1/leads",
@@ -585,7 +600,14 @@ const stateCaptures = [
       await page.locator("[data-contact-form-success]:not([hidden])").waitFor();
     },
   },
-];
+].map((capture) => ({
+  ...capture,
+  compareBase: true,
+  useRemoteBaseFallback: false,
+  label: `state:${capture.id}`,
+  baseOrigin:
+    capture.origin === waitlistOrigin ? waitlistBaseOrigin : baseOrigin,
+}));
 
 const browser = await chromium.launch();
 const manifest = [];
@@ -616,39 +638,52 @@ try {
       let mismatched = 0;
       let baseUrl = null;
       if (!skipBase && capture.compareBase) {
-        baseUrl = baseOrigin
-          ? `${baseOrigin}${publicUrl(capture.urlPath)}${capture.query}`
-          : `${baseSiteUrl}${sitePath(capture.urlPath)}${capture.query}`;
-        const baseShot = await screenshotPage(
-          browser,
-          baseUrl,
-          viewport,
-          baseFile,
-          { allowNotFound: true },
-        );
-        baseOk = baseShot.ok;
-        baseMissing = baseOk && baseShot.status === 404;
-        if (!baseOk) {
-          await rm(baseFile, { force: true });
-        } else {
-          mismatched = diffPngs(baseFile, prFile, diffFile);
-          if (mismatched === 0) {
-            await rm(diffFile, { force: true });
+        if (capture.baseOrigin) {
+          baseUrl = `${capture.baseOrigin}${publicUrl(capture.urlPath)}${capture.query}`;
+        } else if (capture.useRemoteBaseFallback) {
+          baseUrl = `${baseSiteUrl}${sitePath(capture.urlPath)}${capture.query}`;
+        }
+      }
+      const compared = Boolean(baseUrl);
+      if (compared) {
+        try {
+          const baseShot = await screenshotPage(
+            browser,
+            baseUrl,
+            viewport,
+            baseFile,
+            { allowNotFound: true, prepare: capture.prepare },
+          );
+          baseOk = baseShot.ok;
+          baseMissing = baseOk && baseShot.status === 404;
+          if (!baseOk) {
+            await rm(baseFile, { force: true });
+          } else {
+            mismatched = diffPngs(baseFile, prFile, diffFile);
+            if (mismatched === 0) {
+              await rm(diffFile, { force: true });
+            }
           }
+        } catch (err) {
+          console.warn(
+            `Base capture failed for ${capture.label ?? capture.id} ${viewport.name}; treating as new. ${err}`,
+          );
+          await rm(baseFile, { force: true });
+          baseOk = false;
+          baseMissing = false;
+          mismatched = 0;
         }
       }
 
-      const status = !baseOk
-        ? "new"
-        : baseMissing
-          ? "new"
-          : mismatched > 0
-            ? "changed"
-            : "unchanged";
+      const status = visualCaptureStatus({
+        compared,
+        baseOk,
+        baseMissing,
+        mismatched,
+      });
 
-      const routeLabel = capture.compareBase
-        ? `${capture.urlPath || "/"}${capture.query}`
-        : `state:${capture.id}`;
+      const routeLabel =
+        capture.label ?? `${capture.urlPath || "/"}${capture.query}`;
       manifest.push({
         route: routeLabel,
         viewport: viewport.name,
@@ -657,7 +692,7 @@ try {
         diffFile: mismatched > 0 ? diffRel : null,
         mismatched: mismatched > 0 ? mismatched : 0,
         prUrl: pathWithQuery,
-        baseUrl: skipBase || !capture.compareBase ? null : baseUrl,
+        baseUrl: compared ? baseUrl : null,
         status,
       });
     }
@@ -666,6 +701,7 @@ try {
   await browser.close();
   prServer.close();
   waitlistServer.close();
+  waitlistBaseServer?.close();
   baseServer?.close();
 }
 

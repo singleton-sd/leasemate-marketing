@@ -14,7 +14,7 @@ workflow:
 3. Runs `pnpm test:a11y` against the `/` PR build (home, features, pricing, contact, waitlist, privacy, terms, 404)
 4. Captures Playwright full-page screenshots (desktop 1440, mobile 390, and 375) for every built HTML route, plus hover/focus, open mobile nav, and
    contact and waitlist form states (flag on only in the screenshot harness). Compares
-   each default route to a **build of the PR base SHA**, and hosts a report
+   each default route **and each interaction state** to a **build of the PR base SHA**, and hosts a report
    at `…/pr-<number>/visual/`
 5. Runs a required **`visual-review`** status check that **fails** when any
    route is `changed` or `new` vs that base build. New routes still capture
@@ -70,8 +70,7 @@ CNAME to `singleton-sd.github.io` only after Pato OKs.
 Preview and production builds read non-secret `PUBLIC_*` keys from the Azure
 App Configuration store `ssd-global-appcs-build-prod-ae` over GitHub OIDC
 (ADR-010) through `singleton-sd/.github` `pages-build-app-config.yml`
-(pinned at the nested Azure OIDC login lockfile-fix SHA until that lands
-on floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
+(pinned at floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
 shared default; the `leasemate-marketing` label overrides them. GitHub
 repository variables are not the source of truth for these keys.
 

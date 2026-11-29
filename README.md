@@ -42,3 +42,14 @@ The Chatwoot live-chat widget is gated by `PUBLIC_CHATWOOT_WEBSITE_TOKEN` and
 gated by `PUBLIC_UMAMI_WEBSITE_ID` (off when unset) via
 `@singleton-sd/analytics-kit` from the public npm registry. CI bakes `PUBLIC_*`
 values from Azure App Configuration, not GitHub repository variables.
+
+## Workflows
+
+Reusable workflows stay pinned at floating `@v1`. Third-party Actions are
+SHA-pinned.
+
+| Workflow      | Purpose                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `ci.yml`      | Shared `pages-build.yml@v1` (no deploy) plus `security-scan.yml@v1` on pull requests and `main`. |
+| `pages.yml`   | Production App Configuration build, Umami checks, and JamesIves deploy from `main` only.         |
+| `preview.yml` | PR preview, visual review, and closed-PR cleanup.                                                |

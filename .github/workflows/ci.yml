@@ -1,0 +1,25 @@
+# PR and main CI: shared pages-build (no deploy) plus the org security scan.
+# Both reusable workflows stay pinned at floating @v1 (never @main).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  pages-build:
+    uses: singleton-sd/.github/.github/workflows/pages-build.yml@v1
+    permissions:
+      contents: read
+    with:
+      turnstile_policy: when-lead-intake-enabled
+      artifact_name: ci-pages-dist
+
+  security-scan:
+    uses: singleton-sd/.github/.github/workflows/security-scan.yml@v1
+    permissions:
+      contents: read
+      pull-requests: read

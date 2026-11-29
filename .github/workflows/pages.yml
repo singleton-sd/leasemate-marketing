@@ -24,9 +24,7 @@ permissions:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    # SHA of the nested Azure OIDC login lockfile fix. Switch back to @v1
-    # after that commit is on the floating v1 tag.
-    uses: singleton-sd/.github/.github/workflows/pages-build-app-config.yml@523a6b2a0f009054d83dddae0537be166f4f1148
+    uses: singleton-sd/.github/.github/workflows/pages-build-app-config.yml@v1
     permissions:
       contents: read
       id-token: write
@@ -46,19 +44,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          run_install: false
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - name: Set up pnpm and Node
+        uses: singleton-sd/.github/actions/setup-pnpm-node@v1
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Download production dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pages-dist
           path: dist
@@ -80,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Download production dist
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pages-dist
           path: dist
