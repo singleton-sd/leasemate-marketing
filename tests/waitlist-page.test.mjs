@@ -53,13 +53,18 @@ test("waitlist page uses shared chrome and the waitlist form island", async () =
     /I have read the[\s\S]*LeaseMate Waitlist Privacy Notice/,
   );
   assert.match(island, /founding member discount/);
+  assert.match(island, /until 12 months from the day my account is\s+created/);
+  assert.match(island, /until 12 months from the day your account is created/);
+  assert.doesNotMatch(island, /the day I start/);
+  assert.doesNotMatch(island, /the day you start/);
+  assert.doesNotMatch(island, /500 places/);
   assert.match(island, /Optional: send me occasional updates about LeaseMate/);
   assert.match(island, /Company \(optional\)/);
   assert.doesNotMatch(island, /Unchecked by default/);
   assert.match(island, /data-waitlist-form-notice/);
   assert.match(
     island,
-    /Unsubscribing does\s+not cancel the founding member discount/,
+    /Unsubscribing\s+does\s+not cancel the founding member discount/,
   );
   assert.match(
     content,
@@ -91,12 +96,27 @@ test("waitlist closing-date slot collapses when empty", () => {
 });
 
 test("founding-member offer copy is the signed-off figures set", () => {
-  assert.match(WAITLIST_OFFER_LINE, /first 3 months free/);
-  assert.match(WAITLIST_OFFER_LINE, /25% off the standard price/);
-  assert.match(WAITLIST_OFFER_LINE, /until 12 months from the day you start/);
+  assert.equal(
+    WAITLIST_OFFER_LINE,
+    "Join the waitlist for early access, and for a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created. Everyone who joins the waitlist before it closes will get this discount. We will announce the closing date on this page at least 7 days before it closes.",
+  );
+  assert.equal(
+    WAITLIST_OFFER_FOOTNOTE,
+    "You do not need to tick the optional news box to get the founding member discount. The standard price at launch will be published on this site before we send early-access invitations. The offer is per account. From the day your LeaseMate account is created, your first 3 months are free, then you get 25% off the standard price until 12 months from that day, counted in calendar months. The 25% off also applies to extra properties or rooms you add on that account during those 12 months. You do not need to enter a card or other payment method to create your account or to use the 3 free months. We will not charge you automatically when the 3 free months end. Instead, your account will be blocked until you pay. You can cancel at any time; there is no minimum term. It is not a permanent price. To get this discount you need to create your account during early access. Early access will close 7 days before our first release. We will announce that closing date and time (Australia/Sydney) in your invitation, and on this site, at least 7 days before it closes. We will confirm these terms, including the standard price, in your early-access invitation. Unsubscribing stops our waitlist and marketing emails, including the invitation email; it does not cancel this discount if you create your account before early access closes. If we send invitations without giving at least 7 days' notice of a waitlist closing date, or we close the list earlier than the date we announced, everyone who has joined by the later of that announced date and the time the invitations are sent will still get the discount.",
+  );
   assert.doesNotMatch(WAITLIST_OFFER_LINE, /\$\d/);
-  assert.match(WAITLIST_OFFER_FOOTNOTE, /optional news box/);
-  assert.match(WAITLIST_OFFER_FOOTNOTE, /It is not a permanent price/);
+  assert.doesNotMatch(
+    WAITLIST_OFFER_LINE,
+    /the day I start|the day you start|500 places/,
+  );
+  assert.doesNotMatch(
+    WAITLIST_OFFER_FOOTNOTE,
+    /the day I start|the day you start|500 places/,
+  );
+  assert.doesNotMatch(
+    WAITLIST_OFFER_FOOTNOTE,
+    /If your account is blocked, you can still view and export your records/,
+  );
 });
 
 test("closing-date announcement is documented and unset by default", async () => {

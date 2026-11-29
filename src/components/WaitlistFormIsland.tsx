@@ -306,8 +306,9 @@ export default function WaitlistFormIsland({
               and agree to join the LeaseMate waitlist. LeaseMate will email me
               at the address I entered when early access is ready, including the
               founding member discount (my first 3 months free, then 25% off the
-              standard price until 12 months from the day I start), which
-              applies to everyone who joins the waitlist before it closes.
+              standard price until 12 months from the day my account is
+              created), which applies to everyone who joins the waitlist before
+              it closes.
             </span>
           </label>
           <FieldError
@@ -328,13 +329,13 @@ export default function WaitlistFormIsland({
             Singleton Trust (ABN 80 117 420 830). We use your email address to
             tell you when early access is ready, including the founding member
             discount of your first 3 months free, then 25% off the standard
-            price until 12 months from the day you start, which applies to
-            everyone who joins the waitlist before it closes, and, only if you
-            tick the optional box, to send you news, tips and offers about
-            LeaseMate, until you unsubscribe. We also record which link or post
-            brought you here, and your IP address and browser details when you
-            submit the form. You can unsubscribe at any time. Unsubscribing does
-            not cancel the founding member discount. See our{" "}
+            price until 12 months from the day your account is created, which
+            applies to everyone who joins the waitlist before it closes, and,
+            only if you tick the optional box, to send you news, tips and offers
+            about LeaseMate, until you unsubscribe. We also record which link or
+            post brought you here, and your IP address and browser details when
+            you submit the form. You can unsubscribe at any time. Unsubscribing
+            does not cancel the founding member discount. See our{" "}
             <a className="text-link" href={privacyHref}>
               LeaseMate Waitlist Privacy Notice
             </a>
