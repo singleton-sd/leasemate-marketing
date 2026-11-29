@@ -12,6 +12,7 @@ test("LeaseMate lockup and app-icon favicons are vendored locally", () => {
     "public/apple-touch-icon.png",
     "public/brand/leasemate-lockup-on-dark-transparent.svg",
     "public/brand/email/leasemate-lockup-on-light@2x.png",
+    "public/brand/email/leasemate-lockup-on-dark@2x.png",
     "public/og-image.png",
   ]) {
     assert.ok(existsSync(fileURLToPath(new URL(rel, root))), `missing ${rel}`);
