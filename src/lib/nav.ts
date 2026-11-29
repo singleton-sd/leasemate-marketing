@@ -13,6 +13,7 @@ export const footerNav = {
   Product: [
     { label: "Features", href: "/features" },
     { label: "Pricing", href: "/pricing" },
+    { label: "Rent calculator", href: "/tools/rent-calculator" },
   ],
   Company: [
     { label: "Contact", href: "/contact" },

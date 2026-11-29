@@ -1,0 +1,7 @@
+/** Signed-off founding-member page line. Use verbatim. */
+export const WAITLIST_OFFER_LINE =
+  "Join the waitlist for early access, and for a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day you start using LeaseMate. Everyone who joins the waitlist before it closes will get this discount. We will announce the closing date on this page at least 7 days before it closes.";
+
+/** Signed-off founding-member footnote. Use verbatim. */
+export const WAITLIST_OFFER_FOOTNOTE =
+  "You do not need to tick the optional news box to get the founding member discount. The standard price at launch will be published on this site before we send early-access invitations. From the day you start using LeaseMate, your first 3 months are free, then you get 25% off the standard price until 12 months from that start date. It is not a permanent price. We will confirm these terms, including the standard price, in your early-access invitation, and apply the discount when you start. Unsubscribing stops our waitlist and marketing emails, including the invitation email; it does not cancel this discount if you later start during early access. If we send invitations without giving at least 7 days' notice of a closing date, or we close the list earlier than the date we announced, everyone who has joined by the later of that announced date and the time the invitations are sent will still get the discount.";

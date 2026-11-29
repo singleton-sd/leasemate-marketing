@@ -346,6 +346,12 @@ main {
   width: 100%;
 }
 
+.button-link:disabled,
+button.button-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -358,6 +364,65 @@ main {
 .text-link:hover {
   text-decoration: underline;
   text-underline-offset: 0.25em;
+}
+
+.trust-strip {
+  padding-block: 0 var(--lm-space-section);
+}
+
+.shell:has(.page-hero) + .trust-strip {
+  margin-top: -1.5rem;
+}
+
+.trust-strip--footer {
+  padding-block: 0 var(--lm-space-section);
+}
+
+.trust-strip__claims {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 1.5rem;
+  border: 1px solid var(--lm-border);
+  border-bottom: 0;
+  border-radius: var(--lm-radius-card) var(--lm-radius-card) 0 0;
+  background: var(--lm-surface);
+  padding: 1.5rem 1.5rem 1rem;
+  list-style: none;
+}
+
+.trust-strip__item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.trust-strip__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--lm-accent);
+}
+
+.trust-strip__title {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.trust-strip__aside {
+  margin-top: 0.4rem;
+  color: var(--lm-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.trust-strip__audience {
+  border: 1px solid var(--lm-border);
+  border-top: 0;
+  border-radius: 0 0 var(--lm-radius-card) var(--lm-radius-card);
+  background: var(--lm-surface);
+  padding: 0 1.5rem 1.5rem;
+  color: var(--lm-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .page-hero,
@@ -634,6 +699,10 @@ main {
   outline-offset: var(--ssd-border-width-focus-offset);
 }
 
+.field-control[aria-invalid="true"] {
+  border-color: #f97066;
+}
+
 .contact-form {
   display: grid;
   gap: 1rem;
@@ -660,6 +729,7 @@ textarea.field-control {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
+  min-height: 44px;
   color: var(--lm-text-muted);
   font-size: 0.9rem;
   line-height: 1.5;
@@ -746,7 +816,8 @@ textarea.field-control {
 
   .site-footer__top,
   .feature-grid,
-  .contact-form__row {
+  .contact-form__row,
+  .trust-strip__claims {
     grid-template-columns: 1fr;
   }
 

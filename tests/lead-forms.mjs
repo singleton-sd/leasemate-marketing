@@ -16,7 +16,7 @@ import { sanitiseLandingPage } from "@singleton-sd/analytics-kit";
 
 const WAITLIST_UTM_URL =
   "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
-const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-28";
+const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-29b";
 const leadRequestSchema = JSON.parse(
   await readFile(
     new URL("./fixtures/lead-request.draft7.json", import.meta.url),
@@ -528,7 +528,12 @@ try {
       );
       assert.match(
         marketingLabel,
-        /Optional: email me news, tips and offers about LeaseMate/,
+        /Optional: send me occasional updates about LeaseMate/,
+      );
+      assert.match(consentLabel, /founding member discount/);
+      assert.match(
+        notice,
+        /Unsubscribing does not cancel the founding member discount/,
       );
       assert.doesNotMatch(marketingLabel, /Unchecked by default/);
       assert.match(notice, /See our LeaseMate Waitlist Privacy Notice/);

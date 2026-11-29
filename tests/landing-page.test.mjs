@@ -11,6 +11,7 @@ test("home page uses shared chrome and waitlist CTA", async () => {
   assert.match(page, /Join the waitlist/);
   assert.match(page, /\/waitlist/);
   assert.match(page, /\/features/);
+  assert.match(page, /<TrustStrip\s*\/>/);
 });
 
 test("features page renders the feature grid from CMS", async () => {

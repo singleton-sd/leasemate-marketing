@@ -69,14 +69,15 @@ function submitReducer(_state: SubmitState, action: SubmitAction): SubmitState {
 }
 
 export default function WaitlistFormIsland({
-  successTitle = "You're on the list.",
-  successBody = "Thank you. We will email the address you entered when early access is ready.",
-  submitLabel = "Join waitlist",
+  successTitle = "You're on the waitlist.",
+  successBody = "Thank you. We will email the address you entered when early access is ready. We will confirm the founding member terms, including the standard price, in that invitation.",
+  submitLabel = "Join the waitlist",
   privacyHref,
   contactHref,
   turnstileSiteKey = "",
 }: WaitlistFormIslandProps) {
   const successRef = useRef<HTMLDivElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
   const submissionIdRef = useRef(newSubmissionId());
   const fingerprintRef = useRef<string | null>(null);
@@ -114,6 +115,12 @@ export default function WaitlistFormIsland({
   useEffect(() => {
     if (submitted) successRef.current?.focus();
   }, [submitted]);
+
+  useEffect(() => {
+    if (submitState.status === "error") {
+      alertRef.current?.focus();
+    }
+  }, [submitState]);
 
   const siteKey = turnstileSiteKey.trim();
   const deliveryConfigured = siteKey.length > 0;
@@ -214,8 +221,10 @@ export default function WaitlistFormIsland({
           className="contact-form"
           data-waitlist-form-fields=""
           noValidate
+          aria-busy={submitting || undefined}
           onSubmit={handleSubmit(onValidSubmit, onInvalid)}
         >
+          <h2 className="waitlist-form__title">Join the waitlist</h2>
           <Field id="waitlist-name" label="Name">
             <input
               className="field-control"
@@ -224,6 +233,7 @@ export default function WaitlistFormIsland({
               autoComplete="name"
               maxLength={SAFE_NAME_MAX}
               {...register("name")}
+              disabled={submitting}
               aria-invalid={errors.name ? "true" : undefined}
               aria-describedby={
                 errors.name ? fieldErrorId("waitlist-name") : undefined
@@ -242,6 +252,7 @@ export default function WaitlistFormIsland({
               autoComplete="email"
               maxLength={SAFE_EMAIL_MAX}
               {...register("email")}
+              disabled={submitting}
               aria-invalid={errors.email ? "true" : undefined}
               aria-describedby={
                 errors.email ? fieldErrorId("waitlist-email") : undefined
@@ -252,7 +263,7 @@ export default function WaitlistFormIsland({
               message={errors.email?.message}
             />
           </Field>
-          <Field id="waitlist-company" label="Organisation">
+          <Field id="waitlist-company" label="Company (optional)">
             <input
               className="field-control"
               id="waitlist-company"
@@ -260,6 +271,7 @@ export default function WaitlistFormIsland({
               autoComplete="organization"
               maxLength={SAFE_COMPANY_MAX}
               {...register("company")}
+              disabled={submitting}
               aria-invalid={errors.company ? "true" : undefined}
               aria-describedby={
                 errors.company ? fieldErrorId("waitlist-company") : undefined
@@ -280,6 +292,7 @@ export default function WaitlistFormIsland({
               id="waitlist-consent"
               type="checkbox"
               {...register("consent")}
+              disabled={submitting}
               aria-invalid={errors.consent ? "true" : undefined}
               aria-describedby={
                 errors.consent ? fieldErrorId("waitlist-consent") : undefined
@@ -291,7 +304,10 @@ export default function WaitlistFormIsland({
                 LeaseMate Waitlist Privacy Notice
               </a>{" "}
               and agree to join the LeaseMate waitlist. LeaseMate will email me
-              at the address I entered when early access is ready.
+              at the address I entered when early access is ready, including the
+              founding member discount (my first 3 months free, then 25% off the
+              standard price until 12 months from the day I start), which
+              applies to everyone who joins the waitlist before it closes.
             </span>
           </label>
           <FieldError
@@ -303,20 +319,22 @@ export default function WaitlistFormIsland({
               id="waitlist-marketing"
               type="checkbox"
               {...register("marketingOptIn")}
+              disabled={submitting}
             />
-            <span>
-              Optional: email me news, tips and offers about LeaseMate. I can
-              unsubscribe at any time.
-            </span>
+            <span>Optional: send me occasional updates about LeaseMate.</span>
           </label>
           <p className="contact-form__privacy" data-waitlist-form-notice="">
             LeaseMate is run by Singleton Software Pty Ltd as trustee for the
             Singleton Trust (ABN 80 117 420 830). We use your email address to
-            tell you when early access is ready and, only if you tick the
-            optional box, to send you news, tips and offers about LeaseMate,
-            until you unsubscribe. We also record which link or post brought you
-            here, and your IP address and browser details when you submit the
-            form. You can unsubscribe at any time. See our{" "}
+            tell you when early access is ready, including the founding member
+            discount of your first 3 months free, then 25% off the standard
+            price until 12 months from the day you start, which applies to
+            everyone who joins the waitlist before it closes, and, only if you
+            tick the optional box, to send you news, tips and offers about
+            LeaseMate, until you unsubscribe. We also record which link or post
+            brought you here, and your IP address and browser details when you
+            submit the form. You can unsubscribe at any time. Unsubscribing does
+            not cancel the founding member discount. See our{" "}
             <a className="text-link" href={privacyHref}>
               LeaseMate Waitlist Privacy Notice
             </a>
@@ -338,9 +356,11 @@ export default function WaitlistFormIsland({
             </a>
           </p>
           <p
+            ref={alertRef}
             className="contact-form__error"
             hidden={!formAlert}
             role="alert"
+            tabIndex={-1}
             data-waitlist-form-error=""
           >
             {formAlert}

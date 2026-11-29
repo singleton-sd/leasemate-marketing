@@ -40,6 +40,10 @@ const emailLockupRels = [
 const nojekyllPath = new URL(".nojekyll", distDir);
 const contactHtmlPath = new URL("contact/index.html", distDir);
 const waitlistHtmlPath = new URL("waitlist/index.html", distDir);
+const rentCalculatorHtmlPath = new URL(
+  "tools/rent-calculator/index.html",
+  distDir,
+);
 const privacyHtmlPath = new URL("privacy/index.html", distDir);
 const waitlistPrivacyHtmlPath = new URL("waitlist-privacy/index.html", distDir);
 const termsHtmlPath = new URL("terms/index.html", distDir);
@@ -88,6 +92,7 @@ const [
   sitemapXml,
   contactHtml,
   waitlistHtml,
+  rentCalculatorHtml,
   privacyHtml,
   waitlistPrivacyHtml,
   termsHtml,
@@ -101,6 +106,7 @@ const [
   readFile(sitemapXmlPath, "utf8"),
   readFile(contactHtmlPath, "utf8"),
   readFile(waitlistHtmlPath, "utf8"),
+  readFile(rentCalculatorHtmlPath, "utf8"),
   readFile(privacyHtmlPath, "utf8"),
   readFile(waitlistPrivacyHtmlPath, "utf8"),
   readFile(termsHtmlPath, "utf8"),
@@ -349,6 +355,53 @@ testMetadata("chatwoot widget follows PUBLIC_CHATWOOT_* build env", () => {
   assert.doesNotMatch(indexHtml, /data-chatwoot-website-token=/);
 });
 
+testMetadata(
+  "waitlist and rent calculator have unique titles and descriptions",
+  () => {
+    const waitlistTitle = waitlistHtml.match(/<title>([^<]*)<\/title>/i)?.[1];
+    const calculatorTitle = rentCalculatorHtml.match(
+      /<title>([^<]*)<\/title>/i,
+    )?.[1];
+    const indexTitle = indexHtml.match(/<title>([^<]*)<\/title>/i)?.[1];
+    assert.ok(waitlistTitle, "waitlist is missing <title>");
+    assert.ok(calculatorTitle, "rent calculator is missing <title>");
+    assert.notEqual(waitlistTitle, indexTitle);
+    assert.notEqual(calculatorTitle, indexTitle);
+    assert.notEqual(waitlistTitle, calculatorTitle);
+    assert.match(waitlistTitle, /waitlist/i);
+    assert.match(calculatorTitle, /Rent calculator/i);
+
+    const waitlistDescription = getNamedMetaContent(
+      waitlistHtml,
+      "description",
+    );
+    const calculatorDescription = getNamedMetaContent(
+      rentCalculatorHtml,
+      "description",
+    );
+    assert.ok(waitlistDescription, "waitlist is missing meta description");
+    assert.ok(
+      calculatorDescription,
+      "rent calculator is missing meta description",
+    );
+    assert.notEqual(waitlistDescription, calculatorDescription);
+    assert.doesNotMatch(waitlistDescription, /\$\d/);
+    assert.doesNotMatch(calculatorDescription, /\$\d/);
+    assert.match(
+      waitlistHtml,
+      /property="og:title" content="[^"]*waitlist[^"]*"/i,
+    );
+    assert.match(
+      rentCalculatorHtml,
+      /property="og:title" content="[^"]*Rent calculator[^"]*"/i,
+    );
+    assert.match(
+      rentCalculatorHtml,
+      /property="og:image" content="[^"]*og-image\.png"/i,
+    );
+  },
+);
+
 testMetadata("built pages have no contact email or mailto links", () => {
   const mailbox = /[A-Za-z0-9._%+-]+@leasemate\.singletonsd\.com/;
   assert.doesNotMatch(indexHtml, /mailto:/i);
@@ -382,6 +435,10 @@ testMetadata("sitemap lists primary public routes", () => {
   assert.match(
     sitemapXml,
     /<loc>https:\/\/leasemate\.singletonsd\.com\/features\/<\/loc>/,
+  );
+  assert.match(
+    sitemapXml,
+    /<loc>https:\/\/leasemate\.singletonsd\.com\/tools\/rent-calculator\/<\/loc>/,
   );
   assert.doesNotMatch(
     sitemapXml,
