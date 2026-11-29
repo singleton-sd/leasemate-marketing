@@ -1,6 +1,6 @@
 {
   "basePath": "/",
-  "headSha": "88329d358541932056420377221bc62117541c2f",
+  "headSha": "f616ac3ce48bdc8fbef61033e4a9ab80fc987ef9",
   "baseSha": "91250801ddcfe17c0eb3e5bc21d735bc164ee0c4",
   "baseLabel": "local:/home/runner/work/leasemate-marketing/leasemate-marketing/visual-base/dist",
   "baseSiteUrl": null,
@@ -49,7 +49,7 @@
       "diffFile": "diff/404-desktop.png",
       "mismatched": 334,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:44621/404",
+      "baseUrl": "http://127.0.0.1:42087/404",
       "status": "changed"
     },
     {
@@ -60,7 +60,7 @@
       "diffFile": "diff/404-mobile.png",
       "mismatched": 27662,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:44621/404",
+      "baseUrl": "http://127.0.0.1:42087/404",
       "status": "changed"
     },
     {
@@ -71,7 +71,7 @@
       "diffFile": "diff/404-mobile-375.png",
       "mismatched": 26793,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:44621/404",
+      "baseUrl": "http://127.0.0.1:42087/404",
       "status": "changed"
     },
     {
@@ -82,7 +82,7 @@
       "diffFile": "diff/contact-desktop.png",
       "mismatched": 142882,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44621/contact",
+      "baseUrl": "http://127.0.0.1:42087/contact",
       "status": "changed"
     },
     {
@@ -93,7 +93,7 @@
       "diffFile": "diff/contact-mobile.png",
       "mismatched": 35104,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44621/contact",
+      "baseUrl": "http://127.0.0.1:42087/contact",
       "status": "changed"
     },
     {
@@ -104,7 +104,7 @@
       "diffFile": "diff/contact-mobile-375.png",
       "mismatched": 34159,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44621/contact",
+      "baseUrl": "http://127.0.0.1:42087/contact",
       "status": "changed"
     },
     {
@@ -115,7 +115,7 @@
       "diffFile": "diff/features-desktop.png",
       "mismatched": 334,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:44621/features",
+      "baseUrl": "http://127.0.0.1:42087/features",
       "status": "changed"
     },
     {
@@ -126,7 +126,7 @@
       "diffFile": "diff/features-mobile.png",
       "mismatched": 27661,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:44621/features",
+      "baseUrl": "http://127.0.0.1:42087/features",
       "status": "changed"
     },
     {
@@ -137,7 +137,7 @@
       "diffFile": "diff/features-mobile-375.png",
       "mismatched": 26791,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:44621/features",
+      "baseUrl": "http://127.0.0.1:42087/features",
       "status": "changed"
     },
     {
@@ -148,7 +148,7 @@
       "diffFile": "diff/home-desktop.png",
       "mismatched": 702296,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -159,7 +159,7 @@
       "diffFile": "diff/home-mobile.png",
       "mismatched": 298089,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -170,7 +170,7 @@
       "diffFile": "diff/home-mobile-375.png",
       "mismatched": 303096,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -181,7 +181,7 @@
       "diffFile": "diff/pricing-desktop.png",
       "mismatched": 334,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:44621/pricing",
+      "baseUrl": "http://127.0.0.1:42087/pricing",
       "status": "changed"
     },
     {
@@ -192,7 +192,7 @@
       "diffFile": "diff/pricing-mobile.png",
       "mismatched": 27661,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:44621/pricing",
+      "baseUrl": "http://127.0.0.1:42087/pricing",
       "status": "changed"
     },
     {
@@ -203,7 +203,7 @@
       "diffFile": "diff/pricing-mobile-375.png",
       "mismatched": 26791,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:44621/pricing",
+      "baseUrl": "http://127.0.0.1:42087/pricing",
       "status": "changed"
     },
     {
@@ -214,7 +214,7 @@
       "diffFile": "diff/privacy-desktop.png",
       "mismatched": 334,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:44621/privacy",
+      "baseUrl": "http://127.0.0.1:42087/privacy",
       "status": "changed"
     },
     {
@@ -225,7 +225,7 @@
       "diffFile": "diff/privacy-mobile.png",
       "mismatched": 27662,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:44621/privacy",
+      "baseUrl": "http://127.0.0.1:42087/privacy",
       "status": "changed"
     },
     {
@@ -236,7 +236,7 @@
       "diffFile": "diff/privacy-mobile-375.png",
       "mismatched": 26792,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:44621/privacy",
+      "baseUrl": "http://127.0.0.1:42087/privacy",
       "status": "changed"
     },
     {
@@ -247,7 +247,7 @@
       "diffFile": "diff/terms-desktop.png",
       "mismatched": 334,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:44621/terms",
+      "baseUrl": "http://127.0.0.1:42087/terms",
       "status": "changed"
     },
     {
@@ -258,7 +258,7 @@
       "diffFile": "diff/terms-mobile.png",
       "mismatched": 27660,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:44621/terms",
+      "baseUrl": "http://127.0.0.1:42087/terms",
       "status": "changed"
     },
     {
@@ -269,7 +269,7 @@
       "diffFile": "diff/terms-mobile-375.png",
       "mismatched": 26791,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:44621/terms",
+      "baseUrl": "http://127.0.0.1:42087/terms",
       "status": "changed"
     },
     {
@@ -280,7 +280,7 @@
       "diffFile": "diff/tools-rent-calculator-desktop.png",
       "mismatched": 1620061,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -291,7 +291,7 @@
       "diffFile": "diff/tools-rent-calculator-mobile.png",
       "mismatched": 769550,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -302,7 +302,7 @@
       "diffFile": "diff/tools-rent-calculator-mobile-375.png",
       "mismatched": 748011,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -313,7 +313,7 @@
       "diffFile": "diff/waitlist-desktop.png",
       "mismatched": 2451018,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44621/waitlist",
+      "baseUrl": "http://127.0.0.1:42087/waitlist",
       "status": "changed"
     },
     {
@@ -324,7 +324,7 @@
       "diffFile": "diff/waitlist-mobile.png",
       "mismatched": 1258490,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44621/waitlist",
+      "baseUrl": "http://127.0.0.1:42087/waitlist",
       "status": "changed"
     },
     {
@@ -335,7 +335,7 @@
       "diffFile": "diff/waitlist-mobile-375.png",
       "mismatched": 1245703,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44621/waitlist",
+      "baseUrl": "http://127.0.0.1:42087/waitlist",
       "status": "changed"
     },
     {
@@ -346,7 +346,7 @@
       "diffFile": "diff/waitlist-privacy-desktop.png",
       "mismatched": 572803,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:44621/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42087/waitlist-privacy",
       "status": "changed"
     },
     {
@@ -357,7 +357,7 @@
       "diffFile": "diff/waitlist-privacy-mobile.png",
       "mismatched": 427097,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:44621/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42087/waitlist-privacy",
       "status": "changed"
     },
     {
@@ -368,7 +368,7 @@
       "diffFile": "diff/waitlist-privacy-mobile-375.png",
       "mismatched": 426027,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:44621/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42087/waitlist-privacy",
       "status": "changed"
     },
     {
@@ -379,7 +379,7 @@
       "diffFile": "diff/home-hover-primary-desktop.png",
       "mismatched": 702296,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -390,7 +390,7 @@
       "diffFile": "diff/home-focus-primary-desktop.png",
       "mismatched": 702296,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -401,7 +401,7 @@
       "diffFile": "diff/home-mobile-menu-mobile.png",
       "mismatched": 298089,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -412,7 +412,7 @@
       "diffFile": "diff/home-mobile-menu-mobile-375.png",
       "mismatched": 303096,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:44621/",
+      "baseUrl": "http://127.0.0.1:42087/",
       "status": "changed"
     },
     {
@@ -423,7 +423,7 @@
       "diffFile": "diff/waitlist-idle-desktop.png",
       "mismatched": 2451018,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -434,7 +434,7 @@
       "diffFile": "diff/waitlist-idle-mobile.png",
       "mismatched": 1258490,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -445,7 +445,7 @@
       "diffFile": "diff/waitlist-idle-mobile-375.png",
       "mismatched": 1245703,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -456,7 +456,7 @@
       "diffFile": "diff/waitlist-focus-desktop.png",
       "mismatched": 2452872,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -467,7 +467,7 @@
       "diffFile": "diff/waitlist-invalid-desktop.png",
       "mismatched": 2528294,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -476,9 +476,9 @@
       "prFile": "pr/waitlist-invalid-mobile.png",
       "baseFile": "base/waitlist-invalid-mobile.png",
       "diffFile": "diff/waitlist-invalid-mobile.png",
-      "mismatched": 1276743,
+      "mismatched": 1276580,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -489,7 +489,7 @@
       "diffFile": "diff/waitlist-hover-submit-desktop.png",
       "mismatched": 2456602,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -498,9 +498,9 @@
       "prFile": "pr/waitlist-success-desktop.png",
       "baseFile": "base/waitlist-success-desktop.png",
       "diffFile": "diff/waitlist-success-desktop.png",
-      "mismatched": 1502643,
+      "mismatched": 1502887,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:44405/waitlist",
+      "baseUrl": "http://127.0.0.1:46765/waitlist",
       "status": "changed"
     },
     {
@@ -511,7 +511,7 @@
       "diffFile": "diff/rent-calculator-filled-desktop.png",
       "mismatched": 1765106,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -522,7 +522,7 @@
       "diffFile": "diff/rent-calculator-filled-mobile.png",
       "mismatched": 811375,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -533,7 +533,7 @@
       "diffFile": "diff/rent-calculator-over-cap-desktop.png",
       "mismatched": 1672375,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -544,7 +544,7 @@
       "diffFile": "diff/rent-calculator-over-cap-mobile.png",
       "mismatched": 810096,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:44621/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42087/tools/rent-calculator",
       "status": "new"
     },
     {
@@ -555,7 +555,7 @@
       "diffFile": "diff/contact-idle-desktop.png",
       "mismatched": 142882,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -566,7 +566,7 @@
       "diffFile": "diff/contact-idle-mobile.png",
       "mismatched": 35104,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -577,7 +577,7 @@
       "diffFile": "diff/contact-idle-mobile-375.png",
       "mismatched": 34159,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -588,7 +588,7 @@
       "diffFile": "diff/contact-focus-desktop.png",
       "mismatched": 142882,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -599,7 +599,7 @@
       "diffFile": "diff/contact-invalid-desktop.png",
       "mismatched": 192251,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -608,9 +608,9 @@
       "prFile": "pr/contact-invalid-mobile.png",
       "baseFile": "base/contact-invalid-mobile.png",
       "diffFile": "diff/contact-invalid-mobile.png",
-      "mismatched": 45331,
+      "mismatched": 42600,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     },
     {
@@ -621,7 +621,7 @@
       "diffFile": "diff/contact-success-desktop.png",
       "mismatched": 29216,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:44405/contact",
+      "baseUrl": "http://127.0.0.1:46765/contact",
       "status": "changed"
     }
   ]
