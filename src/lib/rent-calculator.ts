@@ -46,8 +46,9 @@ export function parseRentAmount(raw: string): RentParseResult {
 
 export function roundToCent(value: number): number {
   const sign = value < 0 ? -1 : 1;
-  const asCents = Number((Math.abs(value) * 100).toFixed(8));
-  return (sign * Math.round(asCents)) / 100;
+  // toPrecision keeps a true half-cent from collapsing below the tie in binary float.
+  const cents = Number((Math.abs(value) * 100).toPrecision(15));
+  return (sign * Math.round(cents)) / 100;
 }
 
 export function dailyFromPeriod(amount: number, period: RentPeriod): number {

@@ -77,6 +77,13 @@ test("exact half-cents round half-up independently", () => {
   assert.equal(roundToCent(2.225), 2.23);
 });
 
+test("fortnightly yearly half-cent ties round up from the exact daily rate", () => {
+  const underTie = convertRent(99999.13, "fortnightly");
+  assert.equal(formatAud(underTie.yearly), "$2,607,120.18");
+  const aboveTie = convertRent(99999.27, "fortnightly");
+  assert.equal(formatAud(aboveTie.yearly), "$2,607,123.83");
+});
+
 test("converted results may exceed the $100,000 typed-amount cap", () => {
   const result = convertRent(2000, "weekly");
   assert.ok(result.yearly > 100000);
