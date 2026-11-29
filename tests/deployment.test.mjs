@@ -39,7 +39,7 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.match(workflow, /actions\/download-artifact@[0-9a-f]{40} # v8\.0\.2/);
   assert.match(
     workflow,
-    /actions\/create-github-app-token@[0-9a-f]{40} # v3\.3\.0/,
+    /actions\/create-github-app-token@[0-9a-f]{40} # v3\.4\.0/,
   );
   assert.match(workflow, /app-id:\s*\$\{\{\s*vars\.RELEASE_APP_ID\s*\}\}/);
   assert.match(
@@ -53,7 +53,7 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   );
   assert.match(
     workflow,
-    /JamesIves\/github-pages-deploy-action@[0-9a-f]{40} # v4\.8\.0/,
+    /JamesIves\/github-pages-deploy-action@[0-9a-f]{40} # v4\.9\.0/,
   );
   assert.match(workflow, /branch:\s*gh-pages/);
   assert.match(workflow, /clean-exclude:\s*pr-preview/);
@@ -96,11 +96,11 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   );
   assert.match(workflow, /actions\/download-artifact@[0-9a-f]{40} # v8\.0\.2/);
   assert.match(workflow, /actions\/upload-artifact@[0-9a-f]{40} # v7\.0\.2/);
-  assert.match(workflow, /actions\/github-script@[0-9a-f]{40} # v8\.0\.0/);
-  assert.match(workflow, /rossjrw\/pr-preview-action@[0-9a-f]{40} # v1\.8\.1/);
+  assert.match(workflow, /actions\/github-script@[0-9a-f]{40} # v9\.0\.0/);
+  assert.match(workflow, /rossjrw\/pr-preview-action@[0-9a-f]{40} # v1\.8\.2/);
   assert.match(
     workflow,
-    /actions\/create-github-app-token@[0-9a-f]{40} # v3\.3\.0/,
+    /actions\/create-github-app-token@[0-9a-f]{40} # v3\.4\.0/,
   );
   assert.match(
     workflow,
@@ -113,7 +113,7 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   );
   assert.match(workflow, /pull-requests:\s*write/);
   assert.match(workflow, /leasemate-preview:start/);
-  assert.match(workflow, /sticky-pull-request-comment@[0-9a-f]{40} # v2\.9\.4/);
+  assert.match(workflow, /sticky-pull-request-comment@[0-9a-f]{40} # v3\.0\.5/);
   assert.match(workflow, /PR_NUMBER:\s*\$\{\{\s*github\.event\.number\s*\}\}/);
   assert.match(workflow, /GH_REPOSITORY:\s*\$\{\{\s*github\.repository\s*\}\}/);
   assert.match(workflow, /ARTIFACT="visual-pr-\$\{PR_NUMBER\}"/);
