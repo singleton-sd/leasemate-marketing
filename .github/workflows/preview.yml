@@ -151,7 +151,7 @@ jobs:
           path: dist
       - name: Mint GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -163,7 +163,7 @@ jobs:
       - name: Deploy preview
         id: preview
         continue-on-error: true
-        uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1.8.1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           token: ${{ steps.app-token.outputs.token }}
           source-dir: dist
@@ -173,7 +173,7 @@ jobs:
           comment: false
       - name: Retry deploy preview
         if: steps.preview.outcome == 'failure'
-        uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1.8.1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           token: ${{ steps.app-token.outputs.token }}
           source-dir: dist
@@ -201,7 +201,7 @@ jobs:
           name: visual-pr-${{ github.event.number }}
           path: test-results/visual
       - name: Build sticky preview comment
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PREVIEW_URL: https://leasemate.singletonsd.com/pr-preview/pr-${{ github.event.number }}/
           VISUAL_URL: https://leasemate.singletonsd.com/pr-preview/pr-${{ github.event.number }}/visual/
@@ -252,13 +252,13 @@ jobs:
             ].join("\n");
             fs.writeFileSync("preview-comment.md", body);
       - name: Post sticky preview comment
-        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: leasemate-preview
           recreate: true
           path: preview-comment.md
       - name: Update preview link in pull request body
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PREVIEW_URL: https://leasemate.singletonsd.com/pr-preview/pr-${{ github.event.number }}/
           VISUAL_URL: https://leasemate.singletonsd.com/pr-preview/pr-${{ github.event.number }}/visual/
@@ -323,7 +323,7 @@ jobs:
           persist-credentials: false
       - name: Detect visual-accepted label
         id: accept
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const { data: labels } = await github.rest.issues.listLabelsOnIssue({
@@ -450,7 +450,7 @@ jobs:
           persist-credentials: false
       - name: Mint GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -460,7 +460,7 @@ jobs:
       - name: Remove preview
         id: remove_preview
         continue-on-error: true
-        uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1.8.1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           token: ${{ steps.app-token.outputs.token }}
           source-dir: dist
@@ -470,7 +470,7 @@ jobs:
           comment: false
       - name: Retry remove preview
         if: steps.remove_preview.outcome == 'failure'
-        uses: rossjrw/pr-preview-action@ffa7509e91a3ec8dfc2e5536c4d5c1acdf7a6de9 # v1.8.1
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           token: ${{ steps.app-token.outputs.token }}
           source-dir: dist
@@ -488,12 +488,12 @@ jobs:
       pull-requests: write
     steps:
       - name: Hide sticky preview comment
-        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: leasemate-preview
           hide: true
       - name: Remove preview block from pull request body
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const markerStart = "<!-- leasemate-preview:start -->";
