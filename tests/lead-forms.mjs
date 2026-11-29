@@ -16,7 +16,7 @@ import { sanitiseLandingPage } from "@singleton-sd/analytics-kit";
 
 const WAITLIST_UTM_URL =
   "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
-const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-29b";
+const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-29c";
 const leadRequestSchema = JSON.parse(
   await readFile(
     new URL("./fixtures/lead-request.draft7.json", import.meta.url),
@@ -522,21 +522,21 @@ try {
       const notice = await utmPage
         .locator("[data-waitlist-form-notice]")
         .innerText();
-      assert.match(
-        consentLabel,
-        /I have read the LeaseMate Waitlist Privacy Notice and agree to join the LeaseMate waitlist/,
+      assert.equal(
+        consentLabel.replace(/\s+/g, " ").trim(),
+        "I have read the LeaseMate Waitlist Privacy Notice and agree to join the LeaseMate waitlist. LeaseMate will email me at the address I entered when early access is ready, including the founding member discount (my first 3 months free, then 25% off the standard price until 12 months from the day my account is created), which applies to everyone who joins the waitlist before it closes.",
       );
       assert.match(
         marketingLabel,
         /Optional: send me occasional updates about LeaseMate/,
       );
-      assert.match(consentLabel, /founding member discount/);
-      assert.match(
-        notice,
-        /Unsubscribing does not cancel the founding member discount/,
+      assert.doesNotMatch(consentLabel, /the day I start|500 places/);
+      assert.equal(
+        notice.replace(/\s+/g, " ").trim(),
+        "LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trust (ABN 80 117 420 830). We use your email address to tell you when early access is ready, including the founding member discount of your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, which applies to everyone who joins the waitlist before it closes, and, only if you tick the optional box, to send you news, tips and offers about LeaseMate, until you unsubscribe. We also record which link or post brought you here, and your IP address and browser details when you submit the form. You can unsubscribe at any time. Unsubscribing does not cancel the founding member discount. See our LeaseMate Waitlist Privacy Notice.",
       );
+      assert.doesNotMatch(notice, /the day you start|500 places/);
       assert.doesNotMatch(marketingLabel, /Unchecked by default/);
-      assert.match(notice, /See our LeaseMate Waitlist Privacy Notice/);
       assert.equal(
         await utmPage.locator("#waitlist-marketing").isChecked(),
         false,
@@ -575,6 +575,10 @@ try {
       assert.equal(sent.feature, "waitlist");
       assert.equal(sent.consent, true);
       assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
+      assert.equal(
+        sent.consentTextVersion,
+        "leasemate-waitlist-notice-2026-11-29c",
+      );
       assert.equal(sent.marketingOptIn, false);
       assertWaitlistPostKeys(sent);
     } finally {

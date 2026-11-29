@@ -210,12 +210,23 @@ test("waitlist privacy notice is published without a draft banner", async () => 
   assert.match(content, /\*\*Last updated:\*\* 29 November 2026/);
   assert.match(
     content,
-    /Joining the waitlist also entitles you to a founding member discount/,
+    /Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, counted in calendar months/,
   );
   assert.match(
     content,
-    /Unsubscribing does not cancel the founding member discount if you later start during early access/,
+    /We will announce the waitlist closing date on the waitlist page at least 7 days before it closes/,
   );
+  assert.match(
+    content,
+    /To get the discount you need to create your account during early access/,
+  );
+  assert.doesNotMatch(content, /the day you start using LeaseMate/);
+  assert.doesNotMatch(content, /apply the discount when you start/);
+  assert.match(
+    content,
+    /Unsubscribing does not cancel the founding member discount if you create your account before early access closes/,
+  );
+  assert.doesNotMatch(content, /if you later start during early access/);
   assert.match(
     content,
     /LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trust \(ABN 80 117 420 830\)/,

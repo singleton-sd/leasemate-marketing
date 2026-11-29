@@ -100,7 +100,7 @@ test("analytics-kit waitlist body matches the Instagram UTM URL and job-kit keys
       name: "Ada Lovelace",
       email: "ada@example.com",
       consent: true,
-      consentTextVersion: "leasemate-waitlist-notice-2026-11-29b",
+      consentTextVersion: "leasemate-waitlist-notice-2026-11-29c",
       marketingOptIn: false,
       turnstileToken: "test-turnstile-token",
       formType: "waitlist",
@@ -129,7 +129,7 @@ test("analytics-kit waitlist body matches the Instagram UTM URL and job-kit keys
   assert.equal(body.consent, true);
   assert.equal(
     body.consentTextVersion,
-    "leasemate-waitlist-notice-2026-11-29b",
+    "leasemate-waitlist-notice-2026-11-29c",
   );
   assert.equal(body.marketingOptIn, false);
   assertWaitlistBodyKeys(body, properties);
@@ -152,7 +152,7 @@ test("waitlist island posts through analytics-kit with no inline UTM code", asyn
   );
   assert.equal(
     WAITLIST_CONSENT_TEXT_VERSION,
-    "leasemate-waitlist-notice-2026-11-29b",
+    "leasemate-waitlist-notice-2026-11-29c",
   );
   assert.match(island, /from ["']@singleton-sd\/analytics-kit["']/);
   assert.match(island, /submitLead\(/);
