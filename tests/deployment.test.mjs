@@ -190,6 +190,9 @@ test("visual screenshot helper is wired for hosted report and gate", async () =>
   assert.doesNotMatch(visual, /role=advertiser|role=venue/);
   assert.match(visual, /mobile-375/);
   assert.match(visual, /stateCaptures/);
+  assert.doesNotMatch(visual, /compareBase:\s*false/);
+  assert.match(visual, /visualCaptureStatus/);
+  assert.match(visual, /prepare:\s*capture\.prepare/);
   assert.match(visual, /PUBLIC_LEAD_INTAKE_ENABLED:\s*"true"/);
   assert.match(visual, /ensureWaitlistDist/);
   assert.match(visual, /VISUAL_HEAD_SHA/);
@@ -198,6 +201,7 @@ test("visual screenshot helper is wired for hosted report and gate", async () =>
   assert.match(template, /leasemate-preview:start/);
   assert.match(template, /visual-accepted/);
   assert.match(deployment, /visual-review/);
+  assert.match(deployment, /each interaction state/);
 });
 
 function workflowJobs(yaml) {
