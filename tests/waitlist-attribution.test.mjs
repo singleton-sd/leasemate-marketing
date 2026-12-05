@@ -158,9 +158,12 @@ test("waitlist island posts through analytics-kit with no inline UTM code", asyn
   assert.match(island, /submitLead\(/);
   assert.match(island, /WAITLIST_CONSENT_TEXT_VERSION/);
   assert.doesNotMatch(island, /sessionStorage/);
-  assert.doesNotMatch(island, /utm_source|utmSource\s*=/);
+  assert.doesNotMatch(island, /location\.search|URLSearchParams/);
+  assert.doesNotMatch(island, /utmSource\s*=/);
   assert.doesNotMatch(island, /marketingConsentTextVersion/);
   assert.doesNotMatch(island, /buildLeadRequest|submitLeadRequest/);
+  assert.match(island, /trackEvent\("waitlist_signup"/);
+  assert.match(island, /\bget\(/);
   assert.match(captureComponent, /from ["']@singleton-sd\/analytics-kit["']/);
   assert.match(captureComponent, /capture\(\)/);
   assert.doesNotMatch(captureComponent, /sessionStorage/);

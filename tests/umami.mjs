@@ -25,6 +25,10 @@ import {
   UMAMI_DOMAINS,
   UMAMI_SCRIPT_SRC,
 } from "./umami-fixtures.mjs";
+import {
+  assertPreviewDistExcludesProductionUmami,
+  assertProductionDistIncludesUmami,
+} from "./umami-dist-assert.mjs";
 
 const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const defaultDistDir = path.join(rootDir, "dist");
@@ -348,6 +352,8 @@ const previewBasePath = "/pr-preview/pr-0/";
 const umamiPreviewDist = buildUmamiDist("preview", TEST_UMAMI_WEBSITE_ID, {
   PREVIEW_BASE_PATH: previewBasePath,
 });
+assertProductionDistIncludesUmami(umamiOnDist);
+assertPreviewDistExcludesProductionUmami(umamiPreviewDist);
 
 const sitemapXml = await readFile(
   path.join(umamiOnDist, "sitemap.xml"),

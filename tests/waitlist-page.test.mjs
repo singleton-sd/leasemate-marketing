@@ -75,7 +75,7 @@ test("waitlist page uses shared chrome and the waitlist form island", async () =
   assert.match(form, /PUBLIC_LEAD_INTAKE_ENABLED/);
   assert.match(form, /data-waitlist-opening-soon/);
   assert.doesNotMatch(island, /sessionStorage/);
-  assert.doesNotMatch(island, /utm_source/);
+  assert.doesNotMatch(island, /location\.search|URLSearchParams/);
   assert.doesNotMatch(island, /PostKit/);
   assert.doesNotMatch(form, /resolve-postkit-api-base-url/);
   assert.doesNotMatch(page, /hello@|mailto:|support@/);
