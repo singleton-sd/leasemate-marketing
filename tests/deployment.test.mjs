@@ -140,6 +140,7 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
     workflow,
     /uses:\s*singleton-sd\/\.github\/actions\/app-config-read@v1/,
   );
+  assert.match(workflow, /node tests\/preview-umami-exclusion\.mjs/);
   assert.match(workflow, /name:\s*preview-dist-with-visual/);
   assert.doesNotMatch(workflow, /azure\/login/);
   assert.doesNotMatch(workflow, /az appconfig kv list/);

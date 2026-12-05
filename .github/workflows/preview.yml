@@ -110,6 +110,8 @@ jobs:
         with:
           name: preview-dist
           path: dist
+      - name: Preview dist excludes production Umami
+        run: node tests/preview-umami-exclusion.mjs
       - name: Host visual report under preview
         run: |
           rm -rf dist/visual

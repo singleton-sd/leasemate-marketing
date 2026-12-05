@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type FieldErrors } from "react-hook-form";
-import { submitLead } from "@singleton-sd/analytics-kit";
+import { get, submitLead, trackEvent } from "@singleton-sd/analytics-kit";
 import {
   LEAD_PRODUCT,
   LEAD_SOURCE_SITE,
@@ -20,6 +20,7 @@ import {
   type WaitlistFormDefaultValues,
   type WaitlistFormValues,
 } from "../lib/waitlist-form-schema";
+import { trackWaitlistSignupIfOk } from "../lib/waitlist-signup-event";
 import {
   Field,
   FieldError,
@@ -200,6 +201,10 @@ export default function WaitlistFormIsland({
     });
 
     if (result.ok) {
+      trackWaitlistSignupIfOk(result, values.marketingOptIn, {
+        get,
+        trackEvent,
+      });
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
       dispatch({ type: "success" });

@@ -132,6 +132,45 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /builtRoutes\.includes\("\/waitlist\/"\)/);
   assert.match(harness, /builtRoutes\.includes\("\/privacy\/"\)/);
   assert.match(harness, /\/waitlist-privacy\//);
+  assert.match(harness, /assertPreviewDistExcludesProductionUmami/);
+  assert.match(harness, /assertProductionDistIncludesUmami/);
+});
+
+test("preview workflow greps the App Config-baked dist after download", async () => {
+  const previewWorkflow = await readFile(
+    new URL(".github/workflows/preview.yml", root),
+    "utf8",
+  );
+  const exclusion = await readFile(
+    new URL("tests/preview-umami-exclusion.mjs", root),
+    "utf8",
+  );
+  const downloadIndex = previewWorkflow.indexOf("name: Download preview dist");
+  const exclusionIndex = previewWorkflow.indexOf(
+    "node tests/preview-umami-exclusion.mjs",
+  );
+  const visualIndex = previewWorkflow.indexOf(
+    "name: Host visual report under preview",
+  );
+  assert.ok(downloadIndex >= 0, "preview job must download preview-dist");
+  assert.ok(
+    exclusionIndex > downloadIndex,
+    "baked-artifact Umami grep must run after preview-dist is downloaded",
+  );
+  assert.ok(
+    visualIndex > exclusionIndex,
+    "Umami grep must run on the App Config artifact before the visual report is copied in",
+  );
+  assert.match(
+    previewWorkflow,
+    /- name: Preview dist excludes production Umami\n {8}run: node tests\/preview-umami-exclusion\.mjs\n/,
+  );
+  assert.doesNotMatch(
+    previewWorkflow.slice(downloadIndex, visualIndex),
+    /PUBLIC_[A-Z0-9_]+:/,
+  );
+  assert.match(exclusion, /assertPreviewDistExcludesProductionUmami/);
+  assert.doesNotMatch(exclusion, /PUBLIC_UMAMI_WEBSITE_ID\s*=/);
 });
 
 test("rent calculator fires rent_calc_used with no amount or period", async () => {
@@ -174,7 +213,11 @@ test("lead intake and attribution stay independent of analytics init", async () 
   assert.doesNotMatch(leadIntake, /@singleton-sd\/analytics-kit/);
   assert.match(waitlist, /from ["']@singleton-sd\/analytics-kit["']/);
   assert.match(waitlist, /submitLead\(/);
-  assert.doesNotMatch(waitlist, /sessionStorage|utm_source/);
+  assert.doesNotMatch(waitlist, /sessionStorage/);
+  assert.doesNotMatch(waitlist, /location\.search|URLSearchParams/);
+  assert.match(waitlist, /\bget\b/);
+  assert.match(waitlist, /trackWaitlistSignupIfOk\(/);
+  assert.match(waitlist, /\btrackEvent\b/);
   assert.doesNotMatch(contact, /@singleton-sd\/analytics-kit/);
   assert.doesNotMatch(leadIntake, /utmSource|ssd:attribution/);
   assert.doesNotMatch(widget, /localStorage/);
