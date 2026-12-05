@@ -1,6 +1,6 @@
 {
   "basePath": "/",
-  "headSha": "0bf87a9dcf40d79ec3551374dd8c3f654a1a65f9",
+  "headSha": "ce6d7a288921a54eac1d01ad648eb230fed8ddb3",
   "baseSha": "9e8807c6a5da36e416a181e3b4ca46a6074f6dc5",
   "baseLabel": "local:/home/runner/work/leasemate-marketing/leasemate-marketing/visual-base/dist",
   "baseSiteUrl": null,
@@ -23,7 +23,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:37281/404",
+      "baseUrl": "http://127.0.0.1:42307/404",
       "status": "unchanged"
     },
     {
@@ -34,7 +34,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:37281/404",
+      "baseUrl": "http://127.0.0.1:42307/404",
       "status": "unchanged"
     },
     {
@@ -45,7 +45,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/404",
-      "baseUrl": "http://127.0.0.1:37281/404",
+      "baseUrl": "http://127.0.0.1:42307/404",
       "status": "unchanged"
     },
     {
@@ -56,7 +56,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:37281/contact",
+      "baseUrl": "http://127.0.0.1:42307/contact",
       "status": "unchanged"
     },
     {
@@ -67,7 +67,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:37281/contact",
+      "baseUrl": "http://127.0.0.1:42307/contact",
       "status": "unchanged"
     },
     {
@@ -78,7 +78,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:37281/contact",
+      "baseUrl": "http://127.0.0.1:42307/contact",
       "status": "unchanged"
     },
     {
@@ -89,7 +89,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:37281/features",
+      "baseUrl": "http://127.0.0.1:42307/features",
       "status": "unchanged"
     },
     {
@@ -100,7 +100,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:37281/features",
+      "baseUrl": "http://127.0.0.1:42307/features",
       "status": "unchanged"
     },
     {
@@ -111,7 +111,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/features",
-      "baseUrl": "http://127.0.0.1:37281/features",
+      "baseUrl": "http://127.0.0.1:42307/features",
       "status": "unchanged"
     },
     {
@@ -122,7 +122,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -133,7 +133,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -144,7 +144,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -155,7 +155,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:37281/pricing",
+      "baseUrl": "http://127.0.0.1:42307/pricing",
       "status": "unchanged"
     },
     {
@@ -166,7 +166,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:37281/pricing",
+      "baseUrl": "http://127.0.0.1:42307/pricing",
       "status": "unchanged"
     },
     {
@@ -177,7 +177,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/pricing",
-      "baseUrl": "http://127.0.0.1:37281/pricing",
+      "baseUrl": "http://127.0.0.1:42307/pricing",
       "status": "unchanged"
     },
     {
@@ -188,7 +188,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:37281/privacy",
+      "baseUrl": "http://127.0.0.1:42307/privacy",
       "status": "unchanged"
     },
     {
@@ -199,7 +199,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:37281/privacy",
+      "baseUrl": "http://127.0.0.1:42307/privacy",
       "status": "unchanged"
     },
     {
@@ -210,7 +210,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/privacy",
-      "baseUrl": "http://127.0.0.1:37281/privacy",
+      "baseUrl": "http://127.0.0.1:42307/privacy",
       "status": "unchanged"
     },
     {
@@ -221,7 +221,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:37281/terms",
+      "baseUrl": "http://127.0.0.1:42307/terms",
       "status": "unchanged"
     },
     {
@@ -232,7 +232,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:37281/terms",
+      "baseUrl": "http://127.0.0.1:42307/terms",
       "status": "unchanged"
     },
     {
@@ -243,7 +243,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/terms",
-      "baseUrl": "http://127.0.0.1:37281/terms",
+      "baseUrl": "http://127.0.0.1:42307/terms",
       "status": "unchanged"
     },
     {
@@ -254,7 +254,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -265,7 +265,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -276,7 +276,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -287,7 +287,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:37281/waitlist",
+      "baseUrl": "http://127.0.0.1:42307/waitlist",
       "status": "unchanged"
     },
     {
@@ -298,7 +298,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:37281/waitlist",
+      "baseUrl": "http://127.0.0.1:42307/waitlist",
       "status": "unchanged"
     },
     {
@@ -309,7 +309,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:37281/waitlist",
+      "baseUrl": "http://127.0.0.1:42307/waitlist",
       "status": "unchanged"
     },
     {
@@ -320,7 +320,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:37281/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42307/waitlist-privacy",
       "status": "unchanged"
     },
     {
@@ -331,7 +331,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:37281/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42307/waitlist-privacy",
       "status": "unchanged"
     },
     {
@@ -342,7 +342,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist-privacy",
-      "baseUrl": "http://127.0.0.1:37281/waitlist-privacy",
+      "baseUrl": "http://127.0.0.1:42307/waitlist-privacy",
       "status": "unchanged"
     },
     {
@@ -353,7 +353,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -364,7 +364,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -375,7 +375,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -386,7 +386,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/",
-      "baseUrl": "http://127.0.0.1:37281/",
+      "baseUrl": "http://127.0.0.1:42307/",
       "status": "unchanged"
     },
     {
@@ -397,7 +397,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -408,7 +408,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -419,7 +419,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -430,7 +430,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -441,7 +441,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -452,7 +452,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -463,7 +463,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -474,7 +474,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/waitlist",
-      "baseUrl": "http://127.0.0.1:41009/waitlist",
+      "baseUrl": "http://127.0.0.1:40097/waitlist",
       "status": "unchanged"
     },
     {
@@ -485,7 +485,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -496,7 +496,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -507,7 +507,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -518,7 +518,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/tools/rent-calculator",
-      "baseUrl": "http://127.0.0.1:37281/tools/rent-calculator",
+      "baseUrl": "http://127.0.0.1:42307/tools/rent-calculator",
       "status": "unchanged"
     },
     {
@@ -529,7 +529,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -540,7 +540,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -551,7 +551,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -562,7 +562,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -573,7 +573,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -584,7 +584,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     },
     {
@@ -595,7 +595,7 @@
       "diffFile": null,
       "mismatched": 0,
       "prUrl": "/contact",
-      "baseUrl": "http://127.0.0.1:41009/contact",
+      "baseUrl": "http://127.0.0.1:40097/contact",
       "status": "unchanged"
     }
   ]
