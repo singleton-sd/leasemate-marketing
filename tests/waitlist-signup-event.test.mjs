@@ -234,6 +234,16 @@ test("network unavailable result does not fire waitlist_signup", () => {
   assert.equal(events.length, 0);
 });
 
+function countCalls(source, name) {
+  return (source.match(new RegExp(`${name}\\(`, "g")) ?? []).length;
+}
+
+function islandSuccessBlock(island) {
+  const successBlock = island.match(/if \(result\.ok\) \{[\s\S]*?return;\s*\}/);
+  assert.ok(successBlock, "result.ok success block must exist");
+  return successBlock[0];
+}
+
 test("client validation never calls submitLead or waitlist_signup", async () => {
   const island = await readFile(
     new URL("src/components/WaitlistFormIsland.tsx", root),
@@ -244,22 +254,88 @@ test("client validation never calls submitLead or waitlist_signup", async () => 
     island.indexOf("async function onValidSubmit"),
   );
   assert.match(onInvalid, /function onInvalid/);
-  assert.doesNotMatch(onInvalid, /submitLead|trackEvent|waitlist_signup/);
+  assert.doesNotMatch(
+    onInvalid,
+    /submitLead|trackWaitlistSignupIfOk|trackEvent\(|waitlist_signup/,
+  );
+});
 
-  const beforeSubmit = island.slice(
+test("Turnstile failure never calls submitLead or waitlist_signup", async () => {
+  const island = await readFile(
+    new URL("src/components/WaitlistFormIsland.tsx", root),
+    "utf8",
+  );
+  const onValid = island.slice(
+    island.indexOf("async function onValidSubmit"),
+    island.indexOf("const submitting ="),
+  );
+  const turnstileBlock = onValid.slice(
+    onValid.indexOf("if (!turnstileToken)"),
+    onValid.indexOf('dispatch({ type: "submit" })'),
+  );
+  assert.match(turnstileBlock, /Please complete the verification check/);
+  assert.match(turnstileBlock, /return;/);
+  assert.doesNotMatch(
+    turnstileBlock,
+    /submitLead|trackWaitlistSignupIfOk|trackEvent\(/,
+  );
+  assert.equal(countCalls(turnstileBlock, "trackWaitlistSignupIfOk"), 0);
+});
+
+test("island production path fires the helper once on success only", async () => {
+  const island = await readFile(
+    new URL("src/components/WaitlistFormIsland.tsx", root),
+    "utf8",
+  );
+  const onValid = island.slice(
+    island.indexOf("async function onValidSubmit"),
+    island.indexOf("const submitting ="),
+  );
+  assert.equal(
+    countCalls(island, "trackWaitlistSignupIfOk"),
+    1,
+    "island must call the tested helper exactly once",
+  );
+  assert.equal(countCalls(onValid, "trackWaitlistSignupIfOk"), 1);
+
+  const beforeSubmit = onValid.slice(
     0,
-    island.indexOf("const result = await submitLead"),
+    onValid.indexOf("const result = await submitLead"),
   );
-  assert.doesNotMatch(beforeSubmit, /trackEvent\("waitlist_signup"/);
+  assert.equal(countCalls(beforeSubmit, "trackWaitlistSignupIfOk"), 0);
+  assert.doesNotMatch(beforeSubmit, /trackEvent\(/);
 
-  const successBlock = island.match(
-    /if \(result\.ok\) \{[\s\S]*?trackEvent\("waitlist_signup", data\);[\s\S]*?return;\s*\}/,
+  const successBlock = islandSuccessBlock(onValid);
+  assert.equal(
+    countCalls(successBlock, "trackWaitlistSignupIfOk"),
+    1,
+    "success block must fire waitlist_signup exactly once",
   );
-  assert.ok(successBlock, "trackEvent must run only inside result.ok");
-  const afterSuccess = island.slice(
-    island.indexOf(successBlock[0]) + successBlock[0].length,
+  assert.equal(
+    countCalls(successBlock, "trackEvent"),
+    0,
+    "success block must not call trackEvent directly",
   );
+  assert.match(
+    successBlock,
+    /trackWaitlistSignupIfOk\(result, values\.marketingOptIn, \{\s*get,\s*trackEvent,\s*\}\)/,
+  );
+
+  const afterSuccess = onValid.slice(
+    onValid.indexOf(successBlock) + successBlock.length,
+  );
+  assert.equal(countCalls(afterSuccess, "trackWaitlistSignupIfOk"), 0);
   assert.doesNotMatch(afterSuccess, /trackEvent\(/);
+
+  const withSecondCall = successBlock.replace(
+    "trackWaitlistSignupIfOk(",
+    "trackWaitlistSignupIfOk(result, true, tracker);\n      trackWaitlistSignupIfOk(",
+  );
+  assert.equal(
+    countCalls(withSecondCall, "trackWaitlistSignupIfOk"),
+    2,
+    "a second event call in the success block must fail the exact-once check",
+  );
 });
 
 test("waitlist island imports kit get/trackEvent and does not parse UTMs inline", async () => {
@@ -277,9 +353,9 @@ test("waitlist island imports kit get/trackEvent and does not parse UTMs inline"
   );
   assert.match(
     island,
-    /waitlistSignupEventData\(values\.marketingOptIn, get\(\)\)/,
+    /import \{ trackWaitlistSignupIfOk \} from ["']\.\.\/lib\/waitlist-signup-event["']/,
   );
-  assert.match(island, /trackEvent\("waitlist_signup", data\)/);
+  assert.doesNotMatch(island, /waitlistSignupEventData\(/);
   assert.doesNotMatch(island, /sessionStorage/);
   assert.doesNotMatch(island, /location\.search|URLSearchParams/);
   assert.doesNotMatch(island, /capture\(/);
@@ -288,4 +364,8 @@ test("waitlist island imports kit get/trackEvent and does not parse UTMs inline"
   assert.doesNotMatch(helper, /location\.search|URLSearchParams/);
   assert.doesNotMatch(helper, /capture\(/);
   assert.match(helper, /from ["']@singleton-sd\/analytics-kit["']/);
+  assert.match(
+    helper,
+    /tracker\.trackEvent\(\s*WAITLIST_SIGNUP_EVENT,\s*waitlistSignupEventData\(marketingOptIn, tracker\.get\(\)\),\s*\)/,
+  );
 });

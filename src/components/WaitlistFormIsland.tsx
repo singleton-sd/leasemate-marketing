@@ -20,7 +20,7 @@ import {
   type WaitlistFormDefaultValues,
   type WaitlistFormValues,
 } from "../lib/waitlist-form-schema";
-import { waitlistSignupEventData } from "../lib/waitlist-signup-event";
+import { trackWaitlistSignupIfOk } from "../lib/waitlist-signup-event";
 import {
   Field,
   FieldError,
@@ -201,8 +201,10 @@ export default function WaitlistFormIsland({
     });
 
     if (result.ok) {
-      const data = waitlistSignupEventData(values.marketingOptIn, get());
-      trackEvent("waitlist_signup", data);
+      trackWaitlistSignupIfOk(result, values.marketingOptIn, {
+        get,
+        trackEvent,
+      });
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
       dispatch({ type: "success" });

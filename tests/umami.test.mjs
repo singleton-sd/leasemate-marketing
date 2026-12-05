@@ -215,8 +215,9 @@ test("lead intake and attribution stay independent of analytics init", async () 
   assert.match(waitlist, /submitLead\(/);
   assert.doesNotMatch(waitlist, /sessionStorage/);
   assert.doesNotMatch(waitlist, /location\.search|URLSearchParams/);
-  assert.match(waitlist, /\bget\(/);
-  assert.match(waitlist, /trackEvent\("waitlist_signup"/);
+  assert.match(waitlist, /\bget\b/);
+  assert.match(waitlist, /trackWaitlistSignupIfOk\(/);
+  assert.match(waitlist, /\btrackEvent\b/);
   assert.doesNotMatch(contact, /@singleton-sd\/analytics-kit/);
   assert.doesNotMatch(leadIntake, /utmSource|ssd:attribution/);
   assert.doesNotMatch(widget, /localStorage/);
