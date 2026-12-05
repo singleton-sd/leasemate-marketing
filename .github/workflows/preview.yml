@@ -149,15 +149,18 @@ jobs:
         uses: singleton-sd/.github/actions/app-config-read@v1
         with:
           key_prefixes: GHA_
-      - name: Require GHA_PAGES_BASE_URL
+      - name: Resolve pages base URL
         id: pages_url
         run: |
           set -euo pipefail
-          if [ -z "${GHA_PAGES_BASE_URL:-}" ]; then
-            echo "::error::Set App Configuration GHA_PAGES_BASE_URL (label leasemate-marketing)."
-            exit 1
+          # Prefer App Config GHA_PAGES_BASE_URL (ADR-021). Temporary fallback
+          # until the pilot key is written to the build store.
+          url="${GHA_PAGES_BASE_URL:-}"
+          if [ -z "$url" ]; then
+            echo "::warning::GHA_PAGES_BASE_URL missing in App Configuration; using temporary fallback https://leasemate.singletonsd.com"
+            url="https://leasemate.singletonsd.com"
           fi
-          echo "url=${GHA_PAGES_BASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
       - name: Download preview dist
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -218,15 +221,16 @@ jobs:
         uses: singleton-sd/.github/actions/app-config-read@v1
         with:
           key_prefixes: GHA_
-      - name: Require GHA_PAGES_BASE_URL
+      - name: Resolve pages base URL
         id: pages_url
         run: |
           set -euo pipefail
-          if [ -z "${GHA_PAGES_BASE_URL:-}" ]; then
-            echo "::error::Set App Configuration GHA_PAGES_BASE_URL (label leasemate-marketing)."
-            exit 1
+          url="${GHA_PAGES_BASE_URL:-}"
+          if [ -z "$url" ]; then
+            echo "::warning::GHA_PAGES_BASE_URL missing in App Configuration; using temporary fallback https://leasemate.singletonsd.com"
+            url="https://leasemate.singletonsd.com"
           fi
-          echo "url=${GHA_PAGES_BASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
       - name: Download visual screenshots
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -487,15 +491,16 @@ jobs:
         uses: singleton-sd/.github/actions/app-config-read@v1
         with:
           key_prefixes: GHA_
-      - name: Require GHA_PAGES_BASE_URL
+      - name: Resolve pages base URL
         id: pages_url
         run: |
           set -euo pipefail
-          if [ -z "${GHA_PAGES_BASE_URL:-}" ]; then
-            echo "::error::Set App Configuration GHA_PAGES_BASE_URL (label leasemate-marketing)."
-            exit 1
+          url="${GHA_PAGES_BASE_URL:-}"
+          if [ -z "$url" ]; then
+            echo "::warning::GHA_PAGES_BASE_URL missing in App Configuration; using temporary fallback https://leasemate.singletonsd.com"
+            url="https://leasemate.singletonsd.com"
           fi
-          echo "url=${GHA_PAGES_BASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "url=${url}" >> "$GITHUB_OUTPUT"
       - name: Mint GitHub App token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
