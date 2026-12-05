@@ -107,9 +107,15 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
     /token:\s*\$\{\{\s*steps\.app-token\.outputs\.token\s*\}\}/,
   );
   assert.match(workflow, /preview_base_path:\s*\/pr-preview\/pr-/);
+  assert.match(workflow, /key_prefixes:\s*GHA_/);
+  assert.match(workflow, /GHA_PAGES_BASE_URL/);
   assert.match(
     workflow,
-    /pages-base-url:\s*https:\/\/leasemate\.singletonsd\.com/,
+    /temporary fallback https:\/\/leasemate\.singletonsd\.com/,
+  );
+  assert.match(
+    workflow,
+    /pages-base-url:\s*\$\{\{\s*steps\.pages_url\.outputs\.url\s*\}\}/,
   );
   assert.match(workflow, /pull-requests:\s*write/);
   assert.match(workflow, /leasemate-preview:start/);
