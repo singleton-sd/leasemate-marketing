@@ -46,7 +46,9 @@ test("waitlist page uses shared chrome and the waitlist form island", async () =
   assert.match(island, /TurnstileWidget/);
   assert.match(island, /marketingOptIn/);
   assert.match(island, /from ["']@singleton-sd\/analytics-kit["']/);
-  assert.match(island, /submitLead\(/);
+  assert.match(island, /submitLeadRequest\(/);
+  assert.match(island, /leadRetryDisposition/);
+  assert.match(island, /next\.rotated/);
   assert.match(island, /aria-busy=\{submitting \|\| undefined\}/);
   assert.match(
     island,

@@ -16,9 +16,11 @@ import {
   type ContactFormValues,
   type ContactRole,
 } from "../lib/contact-form-schema";
+import { stripPiiQueryParams } from "../lib/form-query-sync";
 import {
   buildLeadRequest,
   leadAttemptFingerprint,
+  leadRetryDisposition,
   newSubmissionId,
   sourcePageFromLocation,
   submissionIdForAttempt,
@@ -32,8 +34,6 @@ import {
   fieldErrorId,
 } from "./LeadFormFields";
 import TurnstileWidget, { type TurnstileWidgetHandle } from "./TurnstileWidget";
-
-const TEXT_DEBOUNCE_MS = 300;
 
 const CONTACT_FOCUS_ORDER = [
   "name",
@@ -138,38 +138,29 @@ export default function ContactFormIsland({
     mode: "onSubmit",
   });
 
-  const nameValue = watch("name");
-  const emailValue = watch("email");
   const roleValue = watch("role");
   const queryValues = useMemo<ContactFormQueryValues>(
     () => ({
-      name: nameValue ?? "",
-      email: emailValue ?? "",
       role: (roleValue as ContactRole | "") || "",
     }),
-    [nameValue, emailValue, roleValue],
+    [roleValue],
   );
 
   useZodFormQuerySync({
     schema: contactFormQuerySchema,
     values: queryValues,
     onUrlValues: (next) => {
-      setValue("name", next.name, {
-        shouldDirty: false,
-        shouldValidate: false,
-      });
-      setValue("email", next.email, {
-        shouldDirty: false,
-        shouldValidate: false,
-      });
       setValue("role", next.role as ContactFormValues["role"], {
         shouldDirty: false,
         shouldValidate: false,
       });
     },
     serialize: contactFormQuerySerializers,
-    debounceMs: { name: TEXT_DEBOUNCE_MS, email: TEXT_DEBOUNCE_MS },
   });
+
+  useEffect(() => {
+    stripPiiQueryParams();
+  }, []);
 
   const submitted = submitState.status === "success";
 
@@ -236,6 +227,11 @@ export default function ContactFormIsland({
     );
     submissionIdRef.current = next.submissionId;
     fingerprintRef.current = fingerprint;
+    if (next.rotated) {
+      turnstileRef.current?.reset();
+      dispatch({ type: "resetError" });
+      return;
+    }
 
     const payload = buildLeadRequest({
       formType: "contact",
@@ -261,7 +257,14 @@ export default function ContactFormIsland({
       return;
     }
 
-    turnstileRef.current?.reset();
+    const disposition = leadRetryDisposition(result);
+    if (disposition.rotateSubmissionId) {
+      submissionIdRef.current = newSubmissionId();
+      fingerprintRef.current = null;
+    }
+    if (disposition.resetTurnstile) {
+      turnstileRef.current?.reset();
+    }
     dispatch({ type: "error", message: result.message });
   }
 
@@ -397,7 +400,7 @@ export default function ContactFormIsland({
             />
           </Field>
           <HoneypotField
-            id="contact-website"
+            id="contact-hp-trap"
             register={register("website")}
             error={errors.website?.message}
           />

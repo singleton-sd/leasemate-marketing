@@ -1,13 +1,15 @@
 import { z } from "zod";
 import {
   LEAD_COMPANY_MAX,
-  LEAD_EMAIL_MAX,
   LEAD_MESSAGE_MAX,
   LEAD_NAME_MAX,
   LEAD_PHONE_MAX,
   LEAD_WEBSITE_MAX,
   contactRolePrefix,
 } from "./lead-intake.ts";
+import { isSafeEmail, leadEmailFieldSchema } from "./lead-email.ts";
+
+export { isSafeEmail, SAFE_EMAIL_MAX } from "./lead-email.ts";
 
 /** Select option labels (also used as form values). */
 export const CONTACT_ROLE_OPTIONS = [
@@ -42,7 +44,6 @@ export const ROLE_OPTION_TO_QUERY: Record<ContactRole, string> = {
 export const ROLE_OPTION_VALUES = new Set<string>(CONTACT_ROLE_OPTIONS);
 
 export const SAFE_NAME_MAX = LEAD_NAME_MAX;
-export const SAFE_EMAIL_MAX = LEAD_EMAIL_MAX;
 export const SAFE_COMPANY_MAX = LEAD_COMPANY_MAX;
 export const SAFE_PHONE_MAX = LEAD_PHONE_MAX;
 export const CONTACT_MESSAGE_PREFIX_MAX = Math.max(
@@ -50,10 +51,6 @@ export const CONTACT_MESSAGE_PREFIX_MAX = Math.max(
 );
 export const SAFE_MESSAGE_MAX = LEAD_MESSAGE_MAX - CONTACT_MESSAGE_PREFIX_MAX;
 export const SAFE_WEBSITE_MAX = LEAD_WEBSITE_MAX;
-
-// Reject whitespace, @, and C0/DEL controls in each segment (blocks %00 etc.).
-export const SAFE_EMAIL_RE =
-  /^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+\.[^\s@\u0000-\u001f\u007f]+$/;
 
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 
@@ -70,12 +67,6 @@ export function resolveRoleOption(raw: string | null): ContactRole | null {
 export function isSafeName(raw: string): boolean {
   return (
     raw.length > 0 && raw.length <= SAFE_NAME_MAX && !CONTROL_CHARS_RE.test(raw)
-  );
-}
-
-export function isSafeEmail(raw: string): boolean {
-  return (
-    raw.length > 0 && raw.length <= SAFE_EMAIL_MAX && SAFE_EMAIL_RE.test(raw)
   );
 }
 
@@ -100,10 +91,8 @@ export const contactQueryRoleSchema = z.preprocess(
   z.union([z.enum(CONTACT_ROLE_OPTIONS), z.literal("")]),
 );
 
-/** URL-synced subset (company/phone/message/consent never appear here). */
+/** URL-synced subset. Name/email/phone/company/message never go in the URL. */
 export const contactFormQuerySchema = z.object({
-  name: contactQueryNameSchema,
-  email: contactQueryEmailSchema,
   role: contactQueryRoleSchema,
 });
 
@@ -142,12 +131,7 @@ export const contactFormSchema = z.object({
       "Organisation contains invalid characters.",
     ),
   phone: optionalPlainText(SAFE_PHONE_MAX, "Phone"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email is required.")
-    .max(SAFE_EMAIL_MAX, `Email must be at most ${SAFE_EMAIL_MAX} characters.`)
-    .regex(SAFE_EMAIL_RE, "Enter a valid email address."),
+  email: leadEmailFieldSchema,
   role: z.enum(CONTACT_ROLE_OPTIONS, {
     error: "Select an option.",
   }),
@@ -210,7 +194,5 @@ export const contactFormQuerySerializers: {
     value: ContactFormQueryValues[K],
   ) => string | null;
 } = {
-  name: serializeNameQuery,
-  email: serializeEmailQuery,
   role: serializeRoleQuery,
 };

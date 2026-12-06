@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type FieldErrors } from "react-hook-form";
-import { get, submitLead, trackEvent } from "@singleton-sd/analytics-kit";
+import { buildLeadRequest, get, trackEvent } from "@singleton-sd/analytics-kit";
 import {
   LEAD_PRODUCT,
   LEAD_SOURCE_SITE,
   LEAD_WAITLIST_FEATURE,
   leadAttemptFingerprint,
+  leadRetryDisposition,
   newSubmissionId,
   sourcePageFromLocation,
   submissionIdForAttempt,
+  submitLeadRequest,
 } from "../lib/lead-intake";
 import { WAITLIST_CONSENT_TEXT_VERSION } from "../lib/waitlist-consent";
 import {
@@ -181,9 +183,14 @@ export default function WaitlistFormIsland({
     );
     submissionIdRef.current = next.submissionId;
     fingerprintRef.current = fingerprint;
+    if (next.rotated) {
+      turnstileRef.current?.reset();
+      dispatch({ type: "resetError" });
+      return;
+    }
 
     const website = values.website.trim();
-    const result = await submitLead({
+    const payload = buildLeadRequest({
       sourceSite: LEAD_SOURCE_SITE,
       sourcePage,
       submissionId: next.submissionId,
@@ -199,6 +206,7 @@ export default function WaitlistFormIsland({
       product: LEAD_PRODUCT,
       feature: LEAD_WAITLIST_FEATURE,
     });
+    const result = await submitLeadRequest(payload);
 
     if (result.ok) {
       trackWaitlistSignupIfOk(result, values.marketingOptIn, {
@@ -211,7 +219,14 @@ export default function WaitlistFormIsland({
       return;
     }
 
-    turnstileRef.current?.reset();
+    const disposition = leadRetryDisposition(result);
+    if (disposition.rotateSubmissionId) {
+      submissionIdRef.current = newSubmissionId();
+      fingerprintRef.current = null;
+    }
+    if (disposition.resetTurnstile) {
+      turnstileRef.current?.reset();
+    }
     dispatch({ type: "error", message: result.message });
   }
 
@@ -288,7 +303,7 @@ export default function WaitlistFormIsland({
             />
           </Field>
           <HoneypotField
-            id="waitlist-website"
+            id="waitlist-hp-trap"
             register={register("website")}
             error={errors.website?.message}
           />

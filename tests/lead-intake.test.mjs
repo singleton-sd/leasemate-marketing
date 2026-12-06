@@ -17,6 +17,7 @@ const {
   leadAttemptFingerprint,
   leadRequestBytes,
   mapLeadHttpError,
+  leadRetryDisposition,
   sourcePageFromLocation,
   submissionIdForAttempt,
   submitLeadRequest,
@@ -158,6 +159,17 @@ test("sourcePage strips Astro preview base and trailing slashes", () => {
   assert.equal(sourcePageFromLocation("/", "/"), "/");
 });
 
+test("sourcePageFromLocation requires a slash boundary on the base prefix", () => {
+  assert.equal(
+    sourcePageFromLocation("/pr-preview/pr-90/contact/", "/pr-preview/pr-9/"),
+    "/pr-preview/pr-90/contact",
+  );
+  assert.equal(
+    sourcePageFromLocation("/pr-preview/pr-9/contact/", "/pr-preview/pr-9/"),
+    "/contact",
+  );
+});
+
 test("maps 400 field paths, 404 function_disabled, and retry statuses", () => {
   const invalid = mapLeadHttpError(400, {
     error: "payload_invalid",
@@ -185,7 +197,61 @@ test("maps 400 field paths, 404 function_disabled, and retry statuses", () => {
     const retry = mapLeadHttpError(status, { error: "turnstile_failed" });
     assert.equal(retry.kind, "retry", `status ${status}`);
     assert.match(retry.message, /try again/i);
+    assert.equal(retry.status, status, `status ${status}`);
+    assert.equal(retry.code, "turnstile_failed", `status ${status}`);
   }
+});
+
+test("403 turnstile_failed and 409 reset the widget and rotate submissionId; 500 keeps both", () => {
+  const failed = leadRetryDisposition(
+    mapLeadHttpError(403, { error: "turnstile_failed" }),
+  );
+  assert.equal(failed.resetTurnstile, true);
+  assert.equal(failed.rotateSubmissionId, true);
+
+  const conflict = leadRetryDisposition(
+    mapLeadHttpError(409, { error: "idempotency_payload_conflict" }),
+  );
+  assert.equal(conflict.resetTurnstile, true);
+  assert.equal(conflict.rotateSubmissionId, true);
+
+  for (const status of [500, 503]) {
+    const kept = leadRetryDisposition(
+      mapLeadHttpError(status, { error: "upstream" }),
+    );
+    assert.equal(kept.resetTurnstile, false, `status ${status}`);
+    assert.equal(kept.rotateSubmissionId, false, `status ${status}`);
+  }
+
+  const other403 = leadRetryDisposition(
+    mapLeadHttpError(403, { error: "forbidden" }),
+  );
+  assert.equal(other403.resetTurnstile, false);
+  assert.equal(other403.rotateSubmissionId, false);
+
+  const blank403 = leadRetryDisposition(mapLeadHttpError(403, {}));
+  assert.equal(blank403.resetTurnstile, false);
+  assert.equal(blank403.rotateSubmissionId, false);
+
+  const failed500 = leadRetryDisposition(
+    mapLeadHttpError(500, { error: "turnstile_failed" }),
+  );
+  assert.equal(failed500.resetTurnstile, false);
+  assert.equal(failed500.rotateSubmissionId, false);
+});
+
+test("leadAttemptFingerprint omits Turnstile token and submissionId", () => {
+  const first = leadAttemptFingerprint(contactInput());
+  const retokened = leadAttemptFingerprint(
+    contactInput({
+      turnstileToken: "a-different-token",
+      submissionId: "11111111-1111-4111-8111-111111111111",
+    }),
+  );
+  assert.equal(first, retokened);
+  assert.doesNotMatch(first, /test-turnstile-token|a-different-token/);
+  assert.doesNotMatch(first, /550e8400-e29b-41d4-a716-446655440000/);
+  assert.doesNotMatch(first, /11111111-1111-4111-8111-111111111111/);
 });
 
 test("retries reuse submissionId until the form payload changes", () => {

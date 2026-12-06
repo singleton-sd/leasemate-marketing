@@ -212,7 +212,7 @@ test("lead intake and attribution stay independent of analytics init", async () 
   );
   assert.doesNotMatch(leadIntake, /@singleton-sd\/analytics-kit/);
   assert.match(waitlist, /from ["']@singleton-sd\/analytics-kit["']/);
-  assert.match(waitlist, /submitLead\(/);
+  assert.match(waitlist, /submitLeadRequest\(/);
   assert.doesNotMatch(waitlist, /sessionStorage/);
   assert.doesNotMatch(waitlist, /location\.search|URLSearchParams/);
   assert.match(waitlist, /\bget\b/);
