@@ -1,0 +1,1 @@
+import{t as e}from"./dist.TkoTemar.js";e({websiteId:``,domains:`leasemate.singletonsd.com`});
