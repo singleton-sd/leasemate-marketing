@@ -273,6 +273,9 @@ async function assertTrackerPresent(page, origin, urlPath) {
         websiteId: script.getAttribute("data-website-id"),
         domains: script.getAttribute("data-domains"),
         defer: script.defer,
+        beforeSend: script.getAttribute("data-before-send"),
+        excludeSearch: script.getAttribute("data-exclude-search"),
+        excludeHash: script.getAttribute("data-exclude-hash"),
       })),
     );
   assert.equal(
@@ -284,6 +287,39 @@ async function assertTrackerPresent(page, origin, urlPath) {
   assert.equal(tags[0]?.websiteId, TEST_UMAMI_WEBSITE_ID, `${urlPath} id`);
   assert.equal(tags[0]?.domains, UMAMI_DOMAINS, `${urlPath} domains`);
   assert.equal(tags[0]?.defer, true, `${urlPath} defer`);
+  const beforeSend = tags[0]?.beforeSend;
+  if (beforeSend) {
+    const hookType = await page.evaluate(
+      (name) => typeof window[name],
+      beforeSend,
+    );
+    assert.equal(
+      hookType,
+      "function",
+      `${urlPath} data-before-send=${beforeSend} must name a registered hook`,
+    );
+    assert.equal(
+      tags[0]?.excludeSearch,
+      null,
+      `${urlPath} hook path must not set data-exclude-search`,
+    );
+    assert.equal(
+      tags[0]?.excludeHash,
+      null,
+      `${urlPath} hook path must not set data-exclude-hash`,
+    );
+  } else {
+    assert.equal(
+      tags[0]?.excludeSearch,
+      "true",
+      `${urlPath} fallback data-exclude-search`,
+    );
+    assert.equal(
+      tags[0]?.excludeHash,
+      "true",
+      `${urlPath} fallback data-exclude-hash`,
+    );
+  }
   const stored = await page.evaluate(
     (key) => window.localStorage.getItem(key),
     ATTRIBUTION_KEY,
@@ -303,6 +339,58 @@ async function assertTrackerPresent(page, origin, urlPath) {
     0,
     `${urlPath} console error: ${consoleErrors.join("\n")}`,
   );
+}
+
+const PII_PAGEVIEW_QUERY = "?email=a@b.com&utm_source=x#email=a@b.com";
+
+async function assertPageviewStripsPii(page, origin) {
+  await installOfflineNetwork(page, origin);
+  await page.goto(`${origin}/${PII_PAGEVIEW_QUERY}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await page.locator("#main-content").waitFor();
+  await page.waitForFunction(
+    () => document.querySelectorAll("script[data-website-id]").length === 1,
+    null,
+    { timeout: 5_000 },
+  );
+  const sent = await page.evaluate(() => {
+    const script = document.querySelector("script[data-website-id]");
+    const hookName = script?.getAttribute("data-before-send");
+    const hook =
+      hookName === null || hookName === "" ? undefined : window[hookName];
+    if (typeof hook !== "function") {
+      return {
+        mode: "missing-hook",
+        hookName,
+        excludeSearch: script?.getAttribute("data-exclude-search"),
+        excludeHash: script?.getAttribute("data-exclude-hash"),
+      };
+    }
+    const next = hook("event", {
+      url: window.location.href,
+      referrer:
+        "https://referrer.example/?email=a@b.com&utm_source=x#email=a@b.com",
+    });
+    return {
+      mode: "hook",
+      hookName,
+      url: next.url,
+      referrer: next.referrer,
+    };
+  });
+  assert.equal(
+    sent.mode,
+    "hook",
+    `expected data-before-send hook, got ${JSON.stringify(sent)}`,
+  );
+  const expected = new URL(origin);
+  expected.searchParams.set("utm_source", "x");
+  assert.equal(sent.url, expected.toString());
+  assert.equal(sent.referrer, "https://referrer.example/?utm_source=x");
+  assert.doesNotMatch(String(sent.url), /email/i);
+  assert.doesNotMatch(String(sent.referrer), /email/i);
+  assert.match(String(sent.url), /utm_source=x/);
 }
 
 async function assertTrackerAbsent(page, origin, urlPath) {
@@ -399,6 +487,14 @@ try {
       await assertTrackerPresent(page, onOrigin, urlPath);
       await page.close();
     }
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await assertPageviewStripsPii(page, onOrigin);
+    await page.close();
     await context.close();
   }
 
