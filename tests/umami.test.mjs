@@ -69,6 +69,9 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
   assert.match(layout, /UmamiAnalytics/);
   assert.match(widget, /from ["']@singleton-sd\/analytics-kit["']/);
   assert.match(widget, /initAnalytics\(/);
+  assert.doesNotMatch(widget, /data-website-id/);
+  assert.doesNotMatch(widget, /data-before-send/);
+  assert.doesNotMatch(widget, /script\.js/);
   assert.match(widget, /PUBLIC_UMAMI_WEBSITE_ID/);
   assert.match(widget, /BASE_URL/);
   assert.match(
@@ -80,7 +83,16 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
   assert.doesNotMatch(widget, /ssd:attribution/);
   assert.match(envExample, /PUBLIC_UMAMI_WEBSITE_ID=/);
   assert.match(envTypes, /PUBLIC_UMAMI_WEBSITE_ID/);
-  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.1\.0"/);
+  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.2\.2"/);
+  assert.doesNotMatch(
+    pkg,
+    /"@singleton-sd\/analytics-kit":\s*"npmjs:[^"]*[~^<>]/,
+  );
+  const workspace = await readFile(
+    new URL("pnpm-workspace.yaml", root),
+    "utf8",
+  );
+  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.2\.2"/);
   assert.match(
     pkg,
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
@@ -134,6 +146,15 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /\/waitlist-privacy\//);
   assert.match(harness, /assertPreviewDistExcludesProductionUmami/);
   assert.match(harness, /assertProductionDistIncludesUmami/);
+  assert.match(harness, /data-before-send/);
+  assert.match(harness, /data-exclude-search/);
+  assert.match(harness, /data-exclude-hash/);
+  assert.match(harness, /assertPageviewStripsPii/);
+  assert.match(harness, /\?email=a@b\.com&utm_source=x#email=/);
+  assert.match(harness, /\/api\/send/);
+  assert.match(harness, /postDataJSON/);
+  assert.match(harness, /https:\/\/u:pw@host\//);
+  assert.match(harness, /host-resolver-rules/);
 });
 
 test("preview workflow greps the App Config-baked dist after download", async () => {
