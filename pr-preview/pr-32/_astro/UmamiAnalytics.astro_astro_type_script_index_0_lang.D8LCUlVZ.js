@@ -1,1 +1,0 @@
-import"./dist.BHmQ5KFf.js";import{t as e}from"./init.D5weQCNW.js";e({websiteId:``,domains:`leasemate.singletonsd.com`});
