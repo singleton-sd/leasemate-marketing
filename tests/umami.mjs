@@ -39,6 +39,10 @@ const ATTRIBUTION_FIXTURE = JSON.stringify({
   utmSource: "keep",
 });
 const SCRIPT_STUB = "window.umami={track:function(){}};";
+const USERINFO_PAGEVIEW_URL = "https://u:pw@host/?utm_source=x";
+const UMAMI_SEND_ORIGIN = "https://analytics.singletonsd.com";
+
+let umamiTrackerSourcePromise;
 
 function contentTypeForPath(pathname) {
   if (pathname.endsWith(".html")) return "text/html; charset=utf-8";
@@ -134,6 +138,40 @@ function isUmamiScriptUrl(url) {
   return url.split("?")[0] === UMAMI_SCRIPT_SRC;
 }
 
+function isUmamiSendUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.origin === UMAMI_SEND_ORIGIN && parsed.pathname === "/api/send"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isUmamiSendRequest(request) {
+  return request.method() === "POST" && isUmamiSendUrl(request.url());
+}
+
+async function loadUmamiTrackerSource() {
+  umamiTrackerSourcePromise ??= (async () => {
+    const response = await fetch(UMAMI_SCRIPT_SRC);
+    assert.equal(
+      response.ok,
+      true,
+      `fetch ${UMAMI_SCRIPT_SRC} failed: ${response.status}`,
+    );
+    const body = await response.text();
+    assert.match(
+      body,
+      /\/api\/send/,
+      "Umami tracker source must post to /api/send",
+    );
+    return body;
+  })();
+  return umamiTrackerSourcePromise;
+}
+
 function isTrackerError(text) {
   const lower = text.toLowerCase();
   return (
@@ -165,6 +203,47 @@ async function installOfflineNetwork(page, origin) {
     }
     await route.abort();
   });
+}
+
+async function installTrackerSendCapture(page, origin, trackerSource) {
+  await page.route("**/*", async (route) => {
+    const url = route.request().url();
+    if (isLocalUrl(url, origin)) {
+      await route.continue();
+      return;
+    }
+    if (isUmamiScriptUrl(url)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: trackerSource,
+      });
+      return;
+    }
+    if (isUmamiSendUrl(url)) {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "{}",
+      });
+      return;
+    }
+    await route.abort();
+  });
+}
+
+function payloadUrlFromSend(body) {
+  assert.equal(
+    body?.type,
+    "event",
+    `expected event /api/send, got ${JSON.stringify(body)}`,
+  );
+  assert.equal(
+    typeof body?.payload?.url,
+    "string",
+    `missing payload.url: ${JSON.stringify(body)}`,
+  );
+  return body.payload.url;
 }
 
 function listen(server, preferredPort = 0) {
@@ -393,6 +472,40 @@ async function assertPageviewStripsPii(page, origin) {
   assert.match(String(sent.url), /utm_source=x/);
 }
 
+async function assertOutboundPageviewStripsPii(page, publicOrigin) {
+  const trackerSource = await loadUmamiTrackerSource();
+  await installTrackerSendCapture(page, publicOrigin, trackerSource);
+  const pending = page.waitForRequest(isUmamiSendRequest, { timeout: 10_000 });
+  await page.goto(`${publicOrigin}/${PII_PAGEVIEW_QUERY}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await page.locator("#main-content").waitFor();
+  const sentUrl = payloadUrlFromSend((await pending).postDataJSON());
+  const expected = new URL(publicOrigin);
+  expected.searchParams.set("utm_source", "x");
+  assert.equal(sentUrl, expected.toString());
+  assert.doesNotMatch(sentUrl, /email/i);
+  assert.doesNotMatch(sentUrl, /#/);
+  assert.match(sentUrl, /utm_source=x/);
+}
+
+async function assertOutboundPageviewStripsUserinfo(page) {
+  await page.waitForFunction(
+    () => typeof window.umami?.track === "function",
+    null,
+    { timeout: 5_000 },
+  );
+  const pending = page.waitForRequest(isUmamiSendRequest, { timeout: 10_000 });
+  await page.evaluate((url) => {
+    window.umami.track((payload) => ({ ...payload, url }));
+  }, USERINFO_PAGEVIEW_URL);
+  const sentUrl = payloadUrlFromSend((await pending).postDataJSON());
+  assert.equal(sentUrl, "https://host/?utm_source=x");
+  assert.doesNotMatch(sentUrl, /u:pw/);
+  assert.doesNotMatch(sentUrl, /u@/);
+  assert.match(sentUrl, /utm_source=x/);
+}
+
 async function assertTrackerAbsent(page, origin, urlPath) {
   const pageErrors = [];
   const consoleErrors = [];
@@ -474,10 +587,13 @@ const onPort = await listen(onServer);
 const offPort = await listen(offServer);
 const previewPort = await listen(previewServer);
 const onOrigin = `http://127.0.0.1:${onPort}`;
+const onPublicOrigin = `http://${UMAMI_DOMAINS}:${onPort}`;
 const offOrigin = `http://127.0.0.1:${offPort}`;
 const previewOrigin = `http://127.0.0.1:${previewPort}`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  args: [`--host-resolver-rules=MAP ${UMAMI_DOMAINS} 127.0.0.1`],
+});
 
 try {
   {
@@ -494,6 +610,15 @@ try {
     const context = await browser.newContext();
     const page = await context.newPage();
     await assertPageviewStripsPii(page, onOrigin);
+    await page.close();
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await assertOutboundPageviewStripsPii(page, onPublicOrigin);
+    await assertOutboundPageviewStripsUserinfo(page);
     await page.close();
     await context.close();
   }

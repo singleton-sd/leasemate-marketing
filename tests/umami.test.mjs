@@ -151,6 +151,10 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /data-exclude-hash/);
   assert.match(harness, /assertPageviewStripsPii/);
   assert.match(harness, /\?email=a@b\.com&utm_source=x#email=/);
+  assert.match(harness, /\/api\/send/);
+  assert.match(harness, /postDataJSON/);
+  assert.match(harness, /https:\/\/u:pw@host\//);
+  assert.match(harness, /host-resolver-rules/);
 });
 
 test("preview workflow greps the App Config-baked dist after download", async () => {
