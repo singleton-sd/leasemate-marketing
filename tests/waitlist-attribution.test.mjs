@@ -21,6 +21,38 @@ const WAITLIST_UTM_URL =
 
 const SUBMISSION_ID = "550e8400-e29b-41d4-a716-446655440000";
 
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+function waitlistLeadFields() {
+  return {
+    sourceSite: "https://leasemate.singletonsd.com",
+    sourcePage: "/waitlist",
+    submissionId: SUBMISSION_ID,
+    name: "Ada Lovelace",
+    email: "ada@example.com",
+    consent: true,
+    consentTextVersion: "leasemate-waitlist-notice-2026-11-29c",
+    marketingOptIn: false,
+    turnstileToken: "test-turnstile-token",
+    formType: "waitlist",
+    product: "leasemate",
+    feature: "waitlist",
+  };
+}
+
+function assertNoLoneSurrogates(value, label) {
+  if (typeof value === "string") {
+    assert.doesNotMatch(value, LONE_SURROGATE, `${label} has a lone surrogate`);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const [key, nested] of Object.entries(value)) {
+      assertNoLoneSurrogates(nested, `${label}.${key}`);
+    }
+  }
+}
+
 function memoryStorage(initial = {}) {
   const store = { ...initial };
   return {
@@ -92,23 +124,7 @@ test("analytics-kit waitlist body matches the Instagram UTM URL and job-kit keys
   const options = { storage, href: WAITLIST_UTM_URL };
   capture(options);
 
-  const body = buildLeadRequest(
-    {
-      sourceSite: "https://leasemate.singletonsd.com",
-      sourcePage: "/waitlist",
-      submissionId: SUBMISSION_ID,
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      consent: true,
-      consentTextVersion: "leasemate-waitlist-notice-2026-11-29c",
-      marketingOptIn: false,
-      turnstileToken: "test-turnstile-token",
-      formType: "waitlist",
-      product: "leasemate",
-      feature: "waitlist",
-    },
-    options,
-  );
+  const body = buildLeadRequest(waitlistLeadFields(), options);
 
   assert.equal(body.utmSource, "instagram");
   assert.equal(body.utmMedium, "social");
@@ -139,6 +155,23 @@ test("analytics-kit waitlist body matches the Instagram UTM URL and job-kit keys
   assert.ok(stored.capturedAt);
   assert.equal("capturedAt" in body, false);
   assert.equal("v" in body, false);
+});
+
+test("utm_campaign of 149 ASCII plus an emoji yields a payload with no lone surrogates", () => {
+  const campaign = `${"a".repeat(149)}😀`;
+  assert.equal(campaign.length, 151);
+  const href = `https://leasemate.singletonsd.com/waitlist/?utm_campaign=${encodeURIComponent(campaign)}`;
+  const storage = memoryStorage();
+  const options = { storage, href };
+  capture(options);
+
+  const body = buildLeadRequest(waitlistLeadFields(), options);
+  assert.equal(typeof body.utmCampaign, "string");
+  assertNoLoneSurrogates(body, "lead payload");
+
+  const stored = JSON.parse(storage.getItem(ATTRIBUTION_STORAGE_KEY) ?? "null");
+  assert.equal(typeof stored?.utmCampaign, "string");
+  assertNoLoneSurrogates(stored, "attribution payload");
 });
 
 test("waitlist island posts through analytics-kit with no inline UTM code", async () => {

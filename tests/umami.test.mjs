@@ -83,7 +83,7 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
   assert.doesNotMatch(widget, /ssd:attribution/);
   assert.match(envExample, /PUBLIC_UMAMI_WEBSITE_ID=/);
   assert.match(envTypes, /PUBLIC_UMAMI_WEBSITE_ID/);
-  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.2\.2"/);
+  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.2\.3"/);
   assert.doesNotMatch(
     pkg,
     /"@singleton-sd\/analytics-kit":\s*"npmjs:[^"]*[~^<>]/,
@@ -92,7 +92,7 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     new URL("pnpm-workspace.yaml", root),
     "utf8",
   );
-  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.2\.2"/);
+  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.2\.3"/);
   assert.match(
     pkg,
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
