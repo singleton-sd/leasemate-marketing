@@ -46,6 +46,27 @@ test("client email rule matches job-kit z.email() for accepted addresses", () =>
   }
 });
 
+test("form email field normalizes input and enforces the 254-character limit", () => {
+  const trimmed = leadEmailFieldSchema.safeParse("  Ada@Example.COM  ");
+  assert.equal(trimmed.success, true);
+  if (trimmed.success) assert.equal(trimmed.data, "ada@example.com");
+
+  const blank = leadEmailFieldSchema.safeParse("   ");
+  assert.equal(blank.success, false);
+  if (!blank.success) {
+    assert.match(blank.error.issues[0]?.message ?? "", /Email is required/);
+  }
+
+  const atLimit = `${"a".repeat(242)}@example.com`;
+  const overLimit = `${"a".repeat(243)}@example.com`;
+  assert.equal(atLimit.length, 254);
+  assert.equal(overLimit.length, 255);
+  assert.equal(leadEmailFieldSchema.safeParse(atLimit).success, true);
+  assert.equal(jobKitLeadEmail.safeParse(atLimit).success, true);
+  assert.equal(leadEmailFieldSchema.safeParse(overLimit).success, false);
+  assert.equal(jobKitLeadEmail.safeParse(overLimit).success, false);
+});
+
 test("client rejects addresses job-kit rejects that the old regex accepted", () => {
   for (const email of [
     "user@example..com",

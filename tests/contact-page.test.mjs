@@ -59,7 +59,7 @@ test("contact form posts JSON to the shared lead-intake API", async () => {
   assert.doesNotMatch(page, /Preview form|Nothing was sent/);
 });
 
-test("contact form prefills role/name/email from safe query params", async () => {
+test("contact form keeps role in the query and does not prefill name/email", async () => {
   const schema = await readFile(
     new URL("src/lib/contact-form-schema.ts", root),
     "utf8",
@@ -121,6 +121,9 @@ test("contact form prefills role/name/email from safe query params", async () =>
   assert.match(form, /ContactFormIsland/);
 
   assert.match(island, /stripPiiQueryParams/);
+  assert.match(island, /next\.rotated/);
+  assert.doesNotMatch(island, /parseNameFromQuery/);
+  assert.doesNotMatch(island, /parseEmailFromQuery/);
   assert.doesNotMatch(island, /debounceMs:\s*\{\s*name:/);
   assert.doesNotMatch(island, /name:\s*nameValue|email:\s*emailValue/);
 

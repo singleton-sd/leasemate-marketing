@@ -202,12 +202,18 @@ test("maps 400 field paths, 404 function_disabled, and retry statuses", () => {
   }
 });
 
-test("403 turnstile_failed resets the widget and rotates submissionId; 500 keeps both", () => {
+test("403 turnstile_failed and 409 reset the widget and rotate submissionId; 500 keeps both", () => {
   const failed = leadRetryDisposition(
     mapLeadHttpError(403, { error: "turnstile_failed" }),
   );
   assert.equal(failed.resetTurnstile, true);
   assert.equal(failed.rotateSubmissionId, true);
+
+  const conflict = leadRetryDisposition(
+    mapLeadHttpError(409, { error: "idempotency_payload_conflict" }),
+  );
+  assert.equal(conflict.resetTurnstile, true);
+  assert.equal(conflict.rotateSubmissionId, true);
 
   for (const status of [500, 503]) {
     const kept = leadRetryDisposition(
@@ -216,6 +222,22 @@ test("403 turnstile_failed resets the widget and rotates submissionId; 500 keeps
     assert.equal(kept.resetTurnstile, false, `status ${status}`);
     assert.equal(kept.rotateSubmissionId, false, `status ${status}`);
   }
+
+  const other403 = leadRetryDisposition(
+    mapLeadHttpError(403, { error: "forbidden" }),
+  );
+  assert.equal(other403.resetTurnstile, false);
+  assert.equal(other403.rotateSubmissionId, false);
+
+  const blank403 = leadRetryDisposition(mapLeadHttpError(403, {}));
+  assert.equal(blank403.resetTurnstile, false);
+  assert.equal(blank403.rotateSubmissionId, false);
+
+  const failed500 = leadRetryDisposition(
+    mapLeadHttpError(500, { error: "turnstile_failed" }),
+  );
+  assert.equal(failed500.resetTurnstile, false);
+  assert.equal(failed500.rotateSubmissionId, false);
 });
 
 test("leadAttemptFingerprint omits Turnstile token and submissionId", () => {

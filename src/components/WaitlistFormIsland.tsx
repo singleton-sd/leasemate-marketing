@@ -183,6 +183,11 @@ export default function WaitlistFormIsland({
     );
     submissionIdRef.current = next.submissionId;
     fingerprintRef.current = fingerprint;
+    if (next.rotated) {
+      turnstileRef.current?.reset();
+      dispatch({ type: "resetError" });
+      return;
+    }
 
     const website = values.website.trim();
     const payload = buildLeadRequest({

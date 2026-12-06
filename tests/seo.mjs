@@ -12,6 +12,9 @@ import {
 
 const repoRoot = new URL("..", import.meta.url);
 
+const { isPreviewBase } = await import(
+  new URL("src/lib/base-path.ts", repoRoot).href
+);
 const { getChatwootConfig } = await import(
   new URL("src/lib/chatwoot.ts", repoRoot).href
 );
@@ -117,7 +120,7 @@ const [
 
 const previewBase =
   process.env.PREVIEW_BASE_PATH || detectPreviewBaseFromHtml(indexHtml);
-const isPreview = Boolean(previewBase);
+const isPreview = isPreviewBase(previewBase);
 
 function expectedRobots(productionValue) {
   return isPreview ? "noindex,nofollow" : productionValue;
@@ -481,7 +484,7 @@ testMetadata("sitemap lists primary public routes", () => {
 testMetadata("sitemap and robots reference production domain", () => {
   assert.match(robotsTxt, /User-agent:\s*\*/i);
   assert.match(robotsTxt, /Disallow:\s*\/admin\//i);
-  assert.match(robotsTxt, /Disallow:\s*\/pr-preview\//i);
+  assert.doesNotMatch(robotsTxt, /Disallow:\s*\/pr-preview\//i);
   assert.match(
     robotsTxt,
     /Sitemap:\s*https:\/\/leasemate\.singletonsd\.com\/sitemap\.xml/,

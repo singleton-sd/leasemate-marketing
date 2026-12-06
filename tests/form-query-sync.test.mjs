@@ -46,13 +46,17 @@ test("replaceUrlSearchParam never writes name, email, phone, company or message"
     replaceUrlSearchParam("role", "owner");
 
     for (const href of hrefs) {
+      const parsed = new URL(href, "https://leasemate.singletonsd.com");
+      for (const key of ["name", "email", "phone", "company", "message"]) {
+        assert.equal(parsed.searchParams.has(key), false, href);
+      }
       assert.doesNotMatch(
         href,
         /(?:[?&])(?:name|email|phone|company|message)=/,
       );
-      assert.doesNotMatch(href, /Pii Probe Ada/);
-      assert.doesNotMatch(href, /pii-probe-ada@example\.com/i);
-      assert.doesNotMatch(href, /@/);
+      assert.doesNotMatch(href, /Pii Probe Ada|Pii\+Probe\+Ada/);
+      assert.doesNotMatch(href, /pii-probe-ada(?:@|%40)example\.com/i);
+      assert.doesNotMatch(href, /@|%40/);
     }
     assert.match(location.search, /role=owner/);
     assert.doesNotMatch(location.search, /email=/);
@@ -65,16 +69,20 @@ test("replaceUrlSearchParam never writes name, email, phone, company or message"
 
 test("stripPiiQueryParams removes inbound name and email while keeping role", async () => {
   const { location } = installLocation(
-    "https://leasemate.singletonsd.com/contact/?name=Ada&email=ada@example.com&role=owner",
+    "https://leasemate.singletonsd.com/contact/?name=Pii+Probe+Ada&email=pii-probe-ada%40example.com&role=owner",
   );
   try {
     const { stripPiiQueryParams } = await import(
       pathToFileURL(new URL("src/lib/form-query-sync.ts", root).pathname).href
     );
     stripPiiQueryParams();
+    const parsed = new URL(location.href);
+    assert.equal(parsed.searchParams.has("name"), false);
+    assert.equal(parsed.searchParams.has("email"), false);
+    assert.equal(parsed.searchParams.get("role"), "owner");
     assert.doesNotMatch(location.search, /name=/);
     assert.doesNotMatch(location.search, /email=/);
-    assert.doesNotMatch(location.href, /@/);
+    assert.doesNotMatch(location.href, /@|%40/);
     assert.match(location.search, /role=owner/);
   } finally {
     delete globalThis.window;

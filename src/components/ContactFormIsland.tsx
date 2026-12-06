@@ -227,6 +227,11 @@ export default function ContactFormIsland({
     );
     submissionIdRef.current = next.submissionId;
     fingerprintRef.current = fingerprint;
+    if (next.rotated) {
+      turnstileRef.current?.reset();
+      dispatch({ type: "resetError" });
+      return;
+    }
 
     const payload = buildLeadRequest({
       formType: "contact",

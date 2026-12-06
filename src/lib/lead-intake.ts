@@ -188,14 +188,19 @@ export type LeadRetryDisposition = {
 /**
  * job-kit uses submissionId as the Turnstile idempotency_key. A new token
  * under an old key replays the previous verification result.
- * 403 turnstile_failed: mint a new id and reset the widget.
- * 503/500 (and other errors): keep the token and the id.
+ * 403 turnstile_failed and 409: mint a new id and reset the widget.
+ * 503/500 (and other errors): keep the token and the id. If the user then
+ * edits the form, submissionIdForAttempt rotates and the island must reset
+ * the widget so the new id is never posted with the old token.
  */
 export function leadRetryDisposition(result: {
   status?: number;
   code?: string;
 }): LeadRetryDisposition {
   if (result.status === 403 && result.code === "turnstile_failed") {
+    return { resetTurnstile: true, rotateSubmissionId: true };
+  }
+  if (result.status === 409) {
     return { resetTurnstile: true, rotateSubmissionId: true };
   }
   return { resetTurnstile: false, rotateSubmissionId: false };
