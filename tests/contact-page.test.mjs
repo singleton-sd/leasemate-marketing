@@ -59,7 +59,7 @@ test("contact form posts JSON to the shared lead-intake API", async () => {
   assert.doesNotMatch(page, /Preview form|Nothing was sent/);
 });
 
-test("contact form prefills role/name/email from safe query params", async () => {
+test("contact form keeps role in the query and does not prefill name/email", async () => {
   const schema = await readFile(
     new URL("src/lib/contact-form-schema.ts", root),
     "utf8",
@@ -88,7 +88,7 @@ test("contact form prefills role/name/email from safe query params", async () =>
   assert.match(schema, /lease:\s*"Lease holder"/);
   assert.match(schema, /agent:\s*"Agent \/ house manager"/);
   assert.match(schema, /other:\s*"Other"/);
-  assert.match(schema, /SAFE_EMAIL_RE/);
+  assert.match(schema, /leadEmailFieldSchema|isSafeEmail/);
   assert.match(schema, /SAFE_NAME_MAX/);
   assert.match(schema, /ROLE_OPTION_VALUES\.has\(trimmed\)/);
   assert.match(schema, /contactFormSchema/);
@@ -120,14 +120,15 @@ test("contact form prefills role/name/email from safe query params", async () =>
   assert.match(form, /client:load/);
   assert.match(form, /ContactFormIsland/);
 
-  // Regression: each email segment must reject C0/DEL controls (e.g. %00 / NUL).
-  assert.match(
-    schema,
-    /SAFE_EMAIL_RE\s*=\s*\/\^[^\n]*\\u0000-\\u001f\\u007f[^\n]*\\u0000-\\u001f\\u007f[^\n]*\\u0000-\\u001f\\u007f/,
-  );
+  assert.match(island, /stripPiiQueryParams/);
+  assert.match(island, /next\.rotated/);
+  assert.doesNotMatch(island, /parseNameFromQuery/);
+  assert.doesNotMatch(island, /parseEmailFromQuery/);
+  assert.doesNotMatch(island, /debounceMs:\s*\{\s*name:/);
+  assert.doesNotMatch(island, /name:\s*nameValue|email:\s*emailValue/);
 
   const {
-    SAFE_EMAIL_RE,
+    isSafeEmail,
     resolveRoleOption,
     parseNameFromQuery,
     parseEmailFromQuery,
@@ -145,10 +146,10 @@ test("contact form prefills role/name/email from safe query params", async () =>
     pathToFileURL(new URL("src/lib/zod-form-query.ts", root).pathname).href
   );
 
-  assert.equal(SAFE_EMAIL_RE.test("user@example.com"), true);
-  assert.equal(SAFE_EMAIL_RE.test("user\u0000@example.com"), false);
-  assert.equal(SAFE_EMAIL_RE.test("user@exam\u0007ple.com"), false);
-  assert.equal(SAFE_EMAIL_RE.test("user@example.com\u007f"), false);
+  assert.equal(isSafeEmail("user@example.com"), true);
+  assert.equal(isSafeEmail("user\u0000@example.com"), false);
+  assert.equal(isSafeEmail("user@exam\u0007ple.com"), false);
+  assert.equal(isSafeEmail("user@example.com\u007f"), false);
 
   assert.equal(resolveRoleOption("owner"), "House owner");
   assert.equal(resolveRoleOption("house"), "House owner");
@@ -192,31 +193,29 @@ test("contact form prefills role/name/email from safe query params", async () =>
     ),
   );
   assert.equal(parsed.role, "House owner");
-  assert.equal(parsed.name, "Ada");
-  assert.equal(parsed.email, "ada@example.com");
+  assert.equal("name" in parsed, false);
+  assert.equal("email" in parsed, false);
   assert.equal("company" in parsed, false);
 
   const serialized = serializeQueryWithSchema(contactFormQuerySchema, parsed, {
     serialize: {
       role: serializeRoleQuery,
-      name: serializeNameQuery,
-      email: serializeEmailQuery,
     },
   });
   const asMap = Object.fromEntries(
     serialized.map(({ param, value }) => [param, value]),
   );
   assert.equal(asMap.role, "owner");
-  assert.equal(asMap.name, "Ada");
-  assert.equal(asMap.email, "ada@example.com");
+  assert.equal("name" in asMap, false);
+  assert.equal("email" in asMap, false);
 
   const invalid = parseQueryWithSchema(
     contactFormQuerySchema,
     new URLSearchParams("role=nope&name=bad\u0000&email=nope"),
   );
   assert.equal(invalid.role, "");
-  assert.equal(invalid.name, "");
-  assert.equal(invalid.email, "");
+  assert.equal(parseNameFromQuery("Ada Lovelace"), "Ada Lovelace");
+  assert.equal(parseEmailFromQuery("ada@example.com"), "ada@example.com");
 
   const formOk = contactFormSchema.safeParse({
     name: "Ada",

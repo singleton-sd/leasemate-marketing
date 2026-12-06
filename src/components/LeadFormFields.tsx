@@ -1,8 +1,29 @@
-import type { ReactNode } from "react";
+import type { ChangeEvent, FocusEvent, ReactNode } from "react";
+import type { UseFormRegisterReturn } from "react-hook-form";
 
 export function fieldErrorId(fieldId: string): string {
   return `${fieldId}-error`;
 }
+
+/** HTML name/id token browsers and password managers will not autofill. */
+export const HONEYPOT_INPUT_NAME = "lm_hp_trap";
+
+/** JSON key posted to job-kit; must stay `website` regardless of HTML name. */
+export const HONEYPOT_JSON_KEY = "website";
+
+export const HONEYPOT_AUTOFILL_TOKENS = [
+  "name",
+  "email",
+  "username",
+  "password",
+  "organization",
+  "company",
+  "tel",
+  "phone",
+  "url",
+  "website",
+  "address",
+] as const;
 
 export function Field({
   id,
@@ -32,25 +53,46 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
+function honeypotFieldEvent(
+  event: ChangeEvent<HTMLInputElement> | FocusEvent<HTMLInputElement>,
+) {
+  return {
+    type: event.type,
+    target: {
+      name: HONEYPOT_JSON_KEY,
+      value: event.currentTarget.value,
+    },
+  };
+}
+
 export function HoneypotField({
   id,
   register,
   error,
 }: {
   id: string;
-  register: object;
+  register: UseFormRegisterReturn;
   error?: string;
 }) {
   const errorId = fieldErrorId(id);
+  const { onChange, onBlur, ref } = register;
+
   return (
     <div className="lead-form__honeypot" aria-hidden="true">
-      <label htmlFor={id}>Website</label>
+      <label htmlFor={id}>Leave blank</label>
       <input
-        id={id}
         type="text"
-        tabIndex={-1}
+        id={id}
+        name={HONEYPOT_INPUT_NAME}
         autoComplete="off"
-        {...register}
+        tabIndex={-1}
+        ref={ref}
+        onChange={(event) => {
+          void onChange(honeypotFieldEvent(event));
+        }}
+        onBlur={(event) => {
+          void onBlur(honeypotFieldEvent(event));
+        }}
         aria-describedby={error ? errorId : undefined}
       />
       <FieldError id={errorId} message={error} />

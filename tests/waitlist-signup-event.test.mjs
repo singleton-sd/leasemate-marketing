@@ -300,7 +300,7 @@ test("island production path fires the helper once on success only", async () =>
 
   const beforeSubmit = onValid.slice(
     0,
-    onValid.indexOf("const result = await submitLead"),
+    onValid.indexOf("const result = await submitLeadRequest"),
   );
   assert.equal(countCalls(beforeSubmit, "trackWaitlistSignupIfOk"), 0);
   assert.doesNotMatch(beforeSubmit, /trackEvent\(/);
@@ -349,7 +349,7 @@ test("waitlist island imports kit get/trackEvent and does not parse UTMs inline"
   );
   assert.match(
     island,
-    /import \{ get, submitLead, trackEvent \} from ["']@singleton-sd\/analytics-kit["']/,
+    /import \{[\s\n]*buildLeadRequest,[\s\n]*get,[\s\n]*trackEvent,?\s*\} from ["']@singleton-sd\/analytics-kit["']/,
   );
   assert.match(
     island,
@@ -359,7 +359,7 @@ test("waitlist island imports kit get/trackEvent and does not parse UTMs inline"
   assert.doesNotMatch(island, /sessionStorage/);
   assert.doesNotMatch(island, /location\.search|URLSearchParams/);
   assert.doesNotMatch(island, /capture\(/);
-  assert.doesNotMatch(island, /buildLeadRequest|submitLeadRequest/);
+  assert.doesNotMatch(island, /\bsubmitLead\(/);
   assert.doesNotMatch(helper, /sessionStorage/);
   assert.doesNotMatch(helper, /location\.search|URLSearchParams/);
   assert.doesNotMatch(helper, /capture\(/);

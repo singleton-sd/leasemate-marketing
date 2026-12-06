@@ -1,20 +1,17 @@
 import { z } from "zod";
 import {
   LEAD_COMPANY_MAX,
-  LEAD_EMAIL_MAX,
   LEAD_NAME_MAX,
   LEAD_WEBSITE_MAX,
 } from "./lead-intake.ts";
+import { leadEmailFieldSchema, SAFE_EMAIL_MAX } from "./lead-email.ts";
 
 export const SAFE_NAME_MAX = LEAD_NAME_MAX;
-export const SAFE_EMAIL_MAX = LEAD_EMAIL_MAX;
+export { SAFE_EMAIL_MAX };
 export const SAFE_COMPANY_MAX = LEAD_COMPANY_MAX;
 export const SAFE_WEBSITE_MAX = LEAD_WEBSITE_MAX;
 
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
-
-export const SAFE_EMAIL_RE =
-  /^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+\.[^\s@\u0000-\u001f\u007f]+$/;
 
 const optionalPlainText = (max: number, label: string) =>
   z
@@ -36,12 +33,7 @@ export const waitlistFormSchema = z.object({
       (value) => !CONTROL_CHARS_RE.test(value),
       "Name contains invalid characters.",
     ),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email is required.")
-    .max(SAFE_EMAIL_MAX, `Email must be at most ${SAFE_EMAIL_MAX} characters.`)
-    .regex(SAFE_EMAIL_RE, "Enter a valid email address."),
+  email: leadEmailFieldSchema,
   company: optionalPlainText(SAFE_COMPANY_MAX, "Company"),
   consent: z.literal(true, {
     error:

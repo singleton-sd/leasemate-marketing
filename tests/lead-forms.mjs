@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { sanitiseLandingPage } from "@singleton-sd/analytics-kit";
+import { assertNoContactPii } from "./pii-url-assert.mjs";
 
 const WAITLIST_UTM_URL =
   "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
@@ -139,6 +140,97 @@ function listen(server, preferredPort = 0) {
   });
 }
 
+async function runContactPiiProbe(browser, origin) {
+  const piiName = "Pii Probe Ada";
+  const piiEmail = "pii-probe-ada@example.com";
+  const piiContext = await browser.newContext();
+  await piiContext.route("https://support.singletonsd.com/**", (route) =>
+    route.abort(),
+  );
+  await piiContext.addInitScript(() => {
+    let lastOptions;
+    window.__umamiTrackedHrefs = [];
+    const record = () => {
+      window.__umamiTrackedHrefs.push(location.href);
+    };
+    record();
+    const wrap = (method) => {
+      const original = history[method].bind(history);
+      history[method] = (...args) => {
+        const result = original(...args);
+        record();
+        return result;
+      };
+    };
+    wrap("replaceState");
+    wrap("pushState");
+    window.turnstile = {
+      render(container, options) {
+        lastOptions = options;
+        if (container instanceof HTMLElement) {
+          container.dataset.turnstileReady = "true";
+        }
+        queueMicrotask(() => options?.callback?.("test-turnstile-token"));
+        return "widget-pii";
+      },
+      reset() {
+        queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
+      },
+      remove() {},
+    };
+  });
+  const piiPage = await piiContext.newPage();
+  try {
+    await piiPage.route(
+      "https://api.singletonsd.com/v1/leads",
+      async (route) => {
+        await route.fulfill({
+          status: 202,
+          contentType: "application/json",
+          body: JSON.stringify({
+            id: "550e8400-e29b-41d4-a716-446655440077",
+          }),
+        });
+      },
+    );
+    await piiPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await piiPage.locator("#contact-name").fill(piiName);
+    await piiPage.locator("#contact-email").fill(piiEmail);
+    await piiPage.waitForTimeout(400);
+    await piiPage.locator("#contact-company").fill("Example House");
+    await piiPage.locator("#contact-role").selectOption("House owner");
+    await piiPage
+      .locator("#contact-message")
+      .fill("Please follow up about a house lease.");
+    await piiPage.locator("#contact-consent").check();
+    await piiPage.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await piiPage.locator("[data-contact-form-submit]").click();
+    await piiPage.waitForSelector("[data-contact-form-success]:not([hidden])");
+    const tracked = await piiPage.evaluate(() => window.__umamiTrackedHrefs);
+    const currentHref = piiPage.url();
+    const referrer = await piiPage.evaluate(() => document.referrer);
+    const assertPii = (url, label) =>
+      assertNoContactPii(url, {
+        origin,
+        probeName: piiName,
+        probeEmail: piiEmail,
+        label,
+      });
+    assert.ok(Array.isArray(tracked) && tracked.length > 0);
+    for (const href of tracked) {
+      assertPii(href, "history URL");
+    }
+    assertPii(currentHref, "location.href after submit");
+    if (referrer) {
+      assertPii(referrer, "document.referrer");
+    }
+  } finally {
+    await piiContext.close();
+  }
+}
+
 function ensureLeadFormsDist(enabled) {
   const out = path.join(
     rootDir,
@@ -170,7 +262,8 @@ function ensureLeadFormsDist(enabled) {
   return out;
 }
 
-const leadOffDist = ensureLeadFormsDist(false);
+const piiOnly = process.env.LEAD_FORMS_PII_ONLY === "1";
+const leadOffDist = piiOnly ? "" : ensureLeadFormsDist(false);
 const leadOnDist = ensureLeadFormsDist(true);
 const leadOnServer = createStaticServer(leadOnDist);
 const leadOnPort = await listen(leadOnServer, port);
@@ -183,6 +276,7 @@ await context.route("https://support.singletonsd.com/**", (route) =>
 );
 await context.addInitScript(() => {
   let lastOptions;
+  window.__turnstileResetCount = 0;
   window.turnstile = {
     render(container, options) {
       lastOptions = options;
@@ -193,6 +287,7 @@ await context.addInitScript(() => {
       return "widget-test";
     },
     reset() {
+      window.__turnstileResetCount += 1;
       queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
     },
     remove() {},
@@ -222,413 +317,902 @@ async function mockLeads(handler) {
 }
 
 try {
-  {
-    const flagOffServer = createStaticServer(leadOffDist);
-    const flagOffPort = await listen(flagOffServer);
-    const flagOffOrigin = `http://127.0.0.1:${flagOffPort}`;
-    const flagOffPage = await context.newPage();
-    try {
-      await flagOffPage.goto(`${flagOffOrigin}/contact/`, {
-        waitUntil: "networkidle",
-      });
-      await flagOffPage.waitForSelector("[data-contact-opening-soon]");
-      assert.equal(await flagOffPage.locator("[data-contact-form]").count(), 0);
-      await flagOffPage.goto(`${flagOffOrigin}/waitlist/`, {
-        waitUntil: "networkidle",
-      });
-      await flagOffPage.waitForSelector("[data-waitlist-opening-soon]");
-      assert.equal(
-        await flagOffPage.locator("[data-waitlist-form]").count(),
-        0,
-      );
-    } finally {
-      await flagOffPage.close();
-      flagOffServer.close();
+  if (piiOnly) {
+    await runContactPiiProbe(browser, origin);
+    console.log("lead-forms: pii-only ok");
+  } else {
+    {
+      const flagOffServer = createStaticServer(leadOffDist);
+      const flagOffPort = await listen(flagOffServer);
+      const flagOffOrigin = `http://127.0.0.1:${flagOffPort}`;
+      const flagOffPage = await context.newPage();
+      try {
+        await flagOffPage.goto(`${flagOffOrigin}/contact/`, {
+          waitUntil: "networkidle",
+        });
+        await flagOffPage.waitForSelector("[data-contact-opening-soon]");
+        assert.equal(
+          await flagOffPage.locator("[data-contact-form]").count(),
+          0,
+        );
+        await flagOffPage.goto(`${flagOffOrigin}/waitlist/`, {
+          waitUntil: "networkidle",
+        });
+        await flagOffPage.waitForSelector("[data-waitlist-opening-soon]");
+        assert.equal(
+          await flagOffPage.locator("[data-waitlist-form]").count(),
+          0,
+        );
+      } finally {
+        await flagOffPage.close();
+        flagOffServer.close();
+      }
     }
-  }
 
-  const successPosts = await mockLeads(async () => ({
-    status: 202,
-    json: { id: "550e8400-e29b-41d4-a716-446655440000" },
-  }));
-
-  await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-  await page.waitForSelector("[data-lead-turnstile]");
-  await page.locator("#contact-name").fill("Ada Lovelace");
-  await page.locator("#contact-company").fill("Example House");
-  await page.locator("#contact-email").fill("ada@example.com");
-  await page.locator("#contact-phone").fill("+61 400 000 000");
-  await page.locator("#contact-role").selectOption("House owner");
-  await page
-    .locator("#contact-message")
-    .fill("Please follow up about a house lease.");
-  await page.locator("#contact-consent").check();
-  assert.equal(await page.locator("#contact-marketing").isChecked(), false);
-
-  const submit = page.locator("[data-contact-form-submit]");
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await submit.click();
-  await page.waitForSelector("[data-contact-form-success]:not([hidden])");
-
-  assert.equal(successPosts.length, 1);
-  assert.equal(successPosts[0].url, "https://api.singletonsd.com/v1/leads");
-  assert.equal(successPosts[0].method, "POST");
-  assert.match(successPosts[0].contentType, /application\/json/);
-  const sent = successPosts[0].body;
-  assert.equal(sent.formType, "contact");
-  assert.equal(sent.product, "leasemate");
-  assert.equal(sent.sourceSite, "https://leasemate.singletonsd.com");
-  assert.equal(sent.sourcePage, "/contact");
-  assert.equal(sent.name, "Ada Lovelace");
-  assert.equal(sent.email, "ada@example.com");
-  assert.equal(sent.company, "Example House");
-  assert.equal(sent.phone, "+61 400 000 000");
-  assert.equal(sent.consent, true);
-  assert.equal(sent.consentTextVersion, "leasemate-privacy-2026-11-23");
-  assert.equal(sent.marketingOptIn, false);
-  assert.equal(sent.turnstileToken, "test-turnstile-token");
-  assert.match(sent.submissionId, /^[0-9a-f-]{36}$/i);
-  assert.match(sent.message, /I am a… House owner/);
-  assert.equal("role" in sent, false);
-  assert.ok(JSON.stringify(sent).length < 16 * 1024);
-
-  await page.unroute("https://api.singletonsd.com/v1/leads");
-
-  const errorPosts = await mockLeads(async () => ({
-    status: 400,
-    json: { error: "payload_invalid", details: ["email"] },
-  }));
-  await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-  await page.locator("#contact-name").fill("Ada Lovelace");
-  await page.locator("#contact-company").fill("Example House");
-  await page.locator("#contact-email").fill("ada@example.com");
-  await page.locator("#contact-role").selectOption("Lease holder");
-  await page
-    .locator("#contact-message")
-    .fill("Please follow up about a room lease.");
-  await page.locator("#contact-consent").check();
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await page.locator("[data-contact-form-submit]").click();
-  await page.waitForSelector("[data-contact-form-error]:not([hidden])");
-  const errorText = await page.locator("[data-contact-form-error]").innerText();
-  assert.match(errorText, /Email/i);
-  assert.equal(errorPosts.length, 1);
-
-  await page.unroute("https://api.singletonsd.com/v1/leads");
-
-  await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await page.locator("[data-contact-form-submit]").click();
-  await page.waitForSelector("#contact-name-error");
-  assert.equal(
-    await page.locator("#contact-name").getAttribute("aria-describedby"),
-    "contact-name-error",
-  );
-  assert.equal(
-    await page.evaluate(() => document.activeElement?.id),
-    "contact-name",
-  );
-
-  let retryCalls = 0;
-  const retryPosts = await mockLeads(async () => {
-    retryCalls += 1;
-    if (retryCalls === 1) {
-      return { status: 500, json: { error: "upstream" } };
-    }
-    return {
+    const successPosts = await mockLeads(async () => ({
       status: 202,
-      json: { id: "550e8400-e29b-41d4-a716-446655440002" },
-    };
-  });
-  await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-  await page.locator("#contact-name").fill("Ada Lovelace");
-  await page.locator("#contact-company").fill("Example House");
-  await page.locator("#contact-email").fill("ada@example.com");
-  await page.locator("#contact-role").selectOption("Other");
-  await page
-    .locator("#contact-message")
-    .fill("Retry without changing the payload.");
-  await page.locator("#contact-consent").check();
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await page.locator("[data-contact-form-submit]").click();
-  await page.waitForSelector("[data-contact-form-error]:not([hidden])");
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await page.locator("[data-contact-form-submit]").click();
-  await page.waitForSelector("[data-contact-form-success]:not([hidden])");
-  assert.equal(retryPosts.length, 2);
-  assert.equal(
-    retryPosts[0].body.submissionId,
-    retryPosts[1].body.submissionId,
-  );
-  assert.match(retryPosts[0].body.submissionId, /^[0-9a-f-]{36}$/i);
+      json: { id: "550e8400-e29b-41d4-a716-446655440000" },
+    }));
 
-  await page.unroute("https://api.singletonsd.com/v1/leads");
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.waitForSelector("[data-lead-turnstile]");
+    await page.locator("#contact-name").fill("Ada Lovelace");
+    await page.locator("#contact-company").fill("Example House");
+    await page.locator("#contact-email").fill("ada@example.com");
+    await page.locator("#contact-phone").fill("+61 400 000 000");
+    await page.locator("#contact-role").selectOption("House owner");
+    await page
+      .locator("#contact-message")
+      .fill("Please follow up about a house lease.");
+    await page.locator("#contact-consent").check();
+    assert.equal(await page.locator("#contact-marketing").isChecked(), false);
+    const honeypot = page.locator(".lead-form__honeypot input");
+    assert.equal(await honeypot.getAttribute("name"), "lm_hp_trap");
+    assert.notEqual(await honeypot.getAttribute("name"), "website");
+    assert.equal(await honeypot.getAttribute("autocomplete"), "off");
+    assert.equal(await honeypot.getAttribute("tabindex"), "-1");
 
-  const conflictPosts = await mockLeads(async () => ({
-    status: 409,
-    json: { error: "idempotency_payload_conflict" },
-  }));
-  await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-  await page.locator("#contact-name").fill("Ada Lovelace");
-  await page.locator("#contact-company").fill("Example House");
-  await page.locator("#contact-email").fill("ada@example.com");
-  await page.locator("#contact-role").selectOption("Other");
-  await page.locator("#contact-message").fill("Idempotency payload conflict.");
-  await page.locator("#contact-consent").check();
-  await page.waitForFunction(
-    () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-  );
-  await page.locator("[data-contact-form-submit]").click();
-  await page.waitForSelector("[data-contact-form-error]:not([hidden])");
-  const conflictText = await page
-    .locator("[data-contact-form-error]")
-    .innerText();
-  assert.match(conflictText, /try again/i);
-  assert.equal(conflictPosts.length, 1);
-
-  await page.unroute("https://api.singletonsd.com/v1/leads");
-
-  const disabledPosts = await mockLeads(async () => ({
-    status: 404,
-    json: { error: "function_disabled" },
-  }));
-  await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
-  await page.locator("#waitlist-name").fill("Ada Lovelace");
-  await page.locator("#waitlist-email").fill("ada@example.com");
-  await page.locator("#waitlist-consent").check();
-  assert.equal(await page.locator("#waitlist-marketing").isChecked(), false);
-  await page.waitForFunction(
-    () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
-  );
-  await page.locator("[data-waitlist-form-submit]").click();
-  await page.waitForSelector("[data-waitlist-form-error]:not([hidden])");
-  const waitlistError = await page
-    .locator("[data-waitlist-form-error]")
-    .innerText();
-  assert.match(waitlistError, /temporarily unavailable/i);
-  assert.equal(disabledPosts.length, 1);
-  assert.equal(disabledPosts[0].body.formType, "waitlist");
-  assert.equal(disabledPosts[0].body.product, "leasemate");
-  assert.equal(disabledPosts[0].body.feature, "waitlist");
-  assert.equal(
-    disabledPosts[0].body.sourceSite,
-    "https://leasemate.singletonsd.com",
-  );
-  assert.equal(
-    disabledPosts[0].body.consentTextVersion,
-    WAITLIST_CONSENT_TEXT_VERSION,
-  );
-  assert.equal(disabledPosts[0].body.marketingOptIn, false);
-  assertWaitlistPostKeys(disabledPosts[0].body);
-
-  await page.unroute("https://api.singletonsd.com/v1/leads");
-  const waitlistSuccess = await mockLeads(async () => ({
-    status: 202,
-    json: { id: "550e8400-e29b-41d4-a716-446655440001" },
-  }));
-  await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
-  await page.locator("#waitlist-name").fill("Ada Lovelace");
-  await page.locator("#waitlist-email").fill("ada@example.com");
-  await page.locator("#waitlist-consent").check();
-  await page.waitForFunction(
-    () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
-  );
-  await page.locator("[data-waitlist-form-submit]").click();
-  await page.waitForSelector("[data-waitlist-form-success]:not([hidden])");
-  assert.equal(waitlistSuccess.length, 1);
-  assert.equal(waitlistSuccess[0].body.formType, "waitlist");
-  assert.equal(waitlistSuccess[0].body.sourcePage, "/waitlist");
-  assert.equal(
-    waitlistSuccess[0].body.consentTextVersion,
-    WAITLIST_CONSENT_TEXT_VERSION,
-  );
-  assert.equal(waitlistSuccess[0].body.marketingOptIn, false);
-  assertWaitlistPostKeys(waitlistSuccess[0].body);
-
-  {
-    const utmContext = await browser.newContext({
-      ignoreHTTPSErrors: true,
-    });
-    await utmContext.route("https://support.singletonsd.com/**", (route) =>
-      route.abort(),
+    const submit = page.locator("[data-contact-form-submit]");
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
-    await utmContext.addInitScript(() => {
-      let lastOptions;
-      window.turnstile = {
-        render(container, options) {
-          lastOptions = options;
-          if (container instanceof HTMLElement) {
-            container.dataset.turnstileReady = "true";
-          }
-          queueMicrotask(() => options?.callback?.("test-turnstile-token"));
-          return "widget-utm";
-        },
-        reset() {
-          queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
-        },
-        remove() {},
+    await submit.click();
+    await page.waitForSelector("[data-contact-form-success]:not([hidden])");
+
+    assert.equal(successPosts.length, 1);
+    assert.equal(successPosts[0].url, "https://api.singletonsd.com/v1/leads");
+    assert.equal(successPosts[0].method, "POST");
+    assert.match(successPosts[0].contentType, /application\/json/);
+    const sent = successPosts[0].body;
+    assert.equal(sent.formType, "contact");
+    assert.equal(sent.product, "leasemate");
+    assert.equal(sent.sourceSite, "https://leasemate.singletonsd.com");
+    assert.equal(sent.sourcePage, "/contact");
+    assert.equal(sent.name, "Ada Lovelace");
+    assert.equal(sent.email, "ada@example.com");
+    assert.equal(sent.company, "Example House");
+    assert.equal(sent.phone, "+61 400 000 000");
+    assert.equal(sent.consent, true);
+    assert.equal(sent.consentTextVersion, "leasemate-privacy-2026-11-23");
+    assert.equal(sent.marketingOptIn, false);
+    assert.equal(sent.turnstileToken, "test-turnstile-token");
+    assert.match(sent.submissionId, /^[0-9a-f-]{36}$/i);
+    assert.match(sent.message, /I am a… House owner/);
+    assert.equal("role" in sent, false);
+    assert.equal("website" in sent, false);
+    assert.ok(JSON.stringify(sent).length < 16 * 1024);
+
+    await page.unroute("https://api.singletonsd.com/v1/leads");
+
+    const errorPosts = await mockLeads(async () => ({
+      status: 400,
+      json: { error: "payload_invalid", details: ["email"] },
+    }));
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.locator("#contact-name").fill("Ada Lovelace");
+    await page.locator("#contact-company").fill("Example House");
+    await page.locator("#contact-email").fill("ada@example.com");
+    await page.locator("#contact-role").selectOption("Lease holder");
+    await page
+      .locator("#contact-message")
+      .fill("Please follow up about a room lease.");
+    await page.locator("#contact-consent").check();
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-error]:not([hidden])");
+    const errorText = await page
+      .locator("[data-contact-form-error]")
+      .innerText();
+    assert.match(errorText, /Email/i);
+    assert.equal(errorPosts.length, 1);
+
+    await page.unroute("https://api.singletonsd.com/v1/leads");
+
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("#contact-name-error");
+    assert.equal(
+      await page.locator("#contact-name").getAttribute("aria-describedby"),
+      "contact-name-error",
+    );
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.id),
+      "contact-name",
+    );
+
+    let retryCalls = 0;
+    const retryPosts = await mockLeads(async () => {
+      retryCalls += 1;
+      if (retryCalls === 1) {
+        return { status: 500, json: { error: "upstream" } };
+      }
+      return {
+        status: 202,
+        json: { id: "550e8400-e29b-41d4-a716-446655440002" },
       };
     });
-    const utmPage = await utmContext.newPage();
-    const utmPosts = [];
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.locator("#contact-name").fill("Ada Lovelace");
+    await page.locator("#contact-company").fill("Example House");
+    await page.locator("#contact-email").fill("ada@example.com");
+    await page.locator("#contact-role").selectOption("Other");
+    await page
+      .locator("#contact-message")
+      .fill("Retry without changing the payload.");
+    await page.locator("#contact-consent").check();
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-error]:not([hidden])");
+    assert.equal(
+      await page.evaluate(() => window.__turnstileResetCount),
+      0,
+      "500 must keep the Turnstile token (no widget reset)",
+    );
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-success]:not([hidden])");
+    assert.equal(retryPosts.length, 2);
+    assert.equal(
+      retryPosts[0].body.submissionId,
+      retryPosts[1].body.submissionId,
+    );
+    assert.equal(
+      retryPosts[0].body.turnstileToken,
+      retryPosts[1].body.turnstileToken,
+    );
+    assert.match(retryPosts[0].body.submissionId, /^[0-9a-f-]{36}$/i);
+
+    await page.unroute("https://api.singletonsd.com/v1/leads");
+
+    let conflictCalls = 0;
+    const conflictPosts = await mockLeads(async () => {
+      conflictCalls += 1;
+      if (conflictCalls === 1) {
+        return { status: 409, json: { error: "idempotency_payload_conflict" } };
+      }
+      return {
+        status: 202,
+        json: { id: "550e8400-e29b-41d4-a716-446655440082" },
+      };
+    });
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.locator("#contact-name").fill("Ada Lovelace");
+    await page.locator("#contact-company").fill("Example House");
+    await page.locator("#contact-email").fill("ada@example.com");
+    await page.locator("#contact-role").selectOption("Other");
+    await page
+      .locator("#contact-message")
+      .fill("Idempotency payload conflict.");
+    await page.locator("#contact-consent").check();
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-error]:not([hidden])");
+    const conflictText = await page
+      .locator("[data-contact-form-error]")
+      .innerText();
+    assert.match(conflictText, /try again/i);
+    assert.equal(
+      await page.evaluate(() => window.__turnstileResetCount),
+      1,
+      "409 must reset Turnstile and rotate submissionId",
+    );
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-success]:not([hidden])");
+    assert.equal(conflictPosts.length, 2);
+    assert.notEqual(
+      conflictPosts[0].body.submissionId,
+      conflictPosts[1].body.submissionId,
+    );
+
+    await page.unroute("https://api.singletonsd.com/v1/leads");
+
+    const disabledPosts = await mockLeads(async () => ({
+      status: 404,
+      json: { error: "function_disabled" },
+    }));
+    await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
+    const waitlistHoneypot = page.locator(".lead-form__honeypot input");
+    assert.equal(await waitlistHoneypot.getAttribute("name"), "lm_hp_trap");
+    assert.notEqual(await waitlistHoneypot.getAttribute("name"), "website");
+    assert.equal(await waitlistHoneypot.getAttribute("autocomplete"), "off");
+    assert.equal(await waitlistHoneypot.getAttribute("tabindex"), "-1");
+    await page.locator("#waitlist-name").fill("Ada Lovelace");
+    await page.locator("#waitlist-email").fill("ada@example.com");
+    await page.locator("#waitlist-consent").check();
+    assert.equal(await page.locator("#waitlist-marketing").isChecked(), false);
+    await page.waitForFunction(
+      () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+    );
+    await page.locator("[data-waitlist-form-submit]").click();
+    await page.waitForSelector("[data-waitlist-form-error]:not([hidden])");
+    const waitlistError = await page
+      .locator("[data-waitlist-form-error]")
+      .innerText();
+    assert.match(waitlistError, /temporarily unavailable/i);
+    assert.equal(disabledPosts.length, 1);
+    assert.equal(disabledPosts[0].body.formType, "waitlist");
+    assert.equal(disabledPosts[0].body.product, "leasemate");
+    assert.equal(disabledPosts[0].body.feature, "waitlist");
+    assert.equal(
+      disabledPosts[0].body.sourceSite,
+      "https://leasemate.singletonsd.com",
+    );
+    assert.equal(
+      disabledPosts[0].body.consentTextVersion,
+      WAITLIST_CONSENT_TEXT_VERSION,
+    );
+    assert.equal(disabledPosts[0].body.marketingOptIn, false);
+    assertWaitlistPostKeys(disabledPosts[0].body);
+
+    await page.unroute("https://api.singletonsd.com/v1/leads");
+    const waitlistSuccess = await mockLeads(async () => ({
+      status: 202,
+      json: { id: "550e8400-e29b-41d4-a716-446655440001" },
+    }));
+    await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
+    await page.locator("#waitlist-name").fill("Ada Lovelace");
+    await page.locator("#waitlist-email").fill("ada@example.com");
+    await page.locator("#waitlist-consent").check();
+    await page.waitForFunction(
+      () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+    );
+    await page.locator("[data-waitlist-form-submit]").click();
+    await page.waitForSelector("[data-waitlist-form-success]:not([hidden])");
+    assert.equal(waitlistSuccess.length, 1);
+    assert.equal(waitlistSuccess[0].body.formType, "waitlist");
+    assert.equal(waitlistSuccess[0].body.sourcePage, "/waitlist");
+    assert.equal(
+      waitlistSuccess[0].body.consentTextVersion,
+      WAITLIST_CONSENT_TEXT_VERSION,
+    );
+    assert.equal(waitlistSuccess[0].body.marketingOptIn, false);
+    assertWaitlistPostKeys(waitlistSuccess[0].body);
+
+    {
+      const utmContext = await browser.newContext({
+        ignoreHTTPSErrors: true,
+      });
+      await utmContext.route("https://support.singletonsd.com/**", (route) =>
+        route.abort(),
+      );
+      await utmContext.addInitScript(() => {
+        let lastOptions;
+        window.turnstile = {
+          render(container, options) {
+            lastOptions = options;
+            if (container instanceof HTMLElement) {
+              container.dataset.turnstileReady = "true";
+            }
+            queueMicrotask(() => options?.callback?.("test-turnstile-token"));
+            return "widget-utm";
+          },
+          reset() {
+            queueMicrotask(() =>
+              lastOptions?.callback?.("test-turnstile-token"),
+            );
+          },
+          remove() {},
+        };
+      });
+      const utmPage = await utmContext.newPage();
+      const utmPosts = [];
+      try {
+        await utmPage.route(
+          "https://leasemate.singletonsd.com/**",
+          async (route) => {
+            const url = new URL(route.request().url());
+            const localUrl = `${origin}${url.pathname}${url.search}`;
+            const response = await route.fetch({ url: localUrl });
+            await route.fulfill({ response });
+          },
+        );
+        await utmPage.route("https://analytics.singletonsd.com/**", (route) =>
+          route.abort(),
+        );
+        await utmPage.route("https://challenges.cloudflare.com/**", (route) =>
+          route.abort(),
+        );
+        await utmPage.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const request = route.request();
+            const body = request.postDataJSON();
+            utmPosts.push(body);
+            await route.fulfill({
+              status: 202,
+              contentType: "application/json",
+              body: JSON.stringify({
+                id: "550e8400-e29b-41d4-a716-446655440099",
+              }),
+            });
+          },
+        );
+        await utmPage.goto(WAITLIST_UTM_URL, { waitUntil: "networkidle" });
+        const consentLabel = await utmPage
+          .locator("label:has(#waitlist-consent)")
+          .innerText();
+        const marketingLabel = await utmPage
+          .locator("label:has(#waitlist-marketing)")
+          .innerText();
+        const notice = await utmPage
+          .locator("[data-waitlist-form-notice]")
+          .innerText();
+        assert.equal(
+          consentLabel.replace(/\s+/g, " ").trim(),
+          "I have read the LeaseMate Waitlist Privacy Notice and agree to join the LeaseMate waitlist. LeaseMate will email me at the address I entered when early access is ready, including the founding member discount (my first 3 months free, then 25% off the standard price until 12 months from the day my account is created), which applies to everyone who joins the waitlist before it closes.",
+        );
+        assert.match(
+          marketingLabel,
+          /Optional: send me occasional updates about LeaseMate/,
+        );
+        assert.doesNotMatch(consentLabel, /the day I start|500 places/);
+        assert.equal(
+          notice.replace(/\s+/g, " ").trim(),
+          "LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trust (ABN 80 117 420 830). We use your email address to tell you when early access is ready, including the founding member discount of your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, which applies to everyone who joins the waitlist before it closes, and, only if you tick the optional box, to send you news, tips and offers about LeaseMate, until you unsubscribe. We also record which link or post brought you here, and your IP address and browser details when you submit the form. You can unsubscribe at any time. Unsubscribing does not cancel the founding member discount. See our LeaseMate Waitlist Privacy Notice.",
+        );
+        assert.doesNotMatch(notice, /the day you start|500 places/);
+        assert.doesNotMatch(marketingLabel, /Unchecked by default/);
+        assert.equal(
+          await utmPage.locator("#waitlist-marketing").isChecked(),
+          false,
+        );
+        await utmPage.locator("#waitlist-name").fill("Ada Lovelace");
+        await utmPage.locator("#waitlist-email").fill("ada@example.com");
+        await utmPage.locator("#waitlist-consent").check();
+        await utmPage.waitForFunction(
+          () =>
+            !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+        );
+        await utmPage.locator("[data-waitlist-form-submit]").click();
+        await utmPage.waitForSelector(
+          "[data-waitlist-form-success]:not([hidden])",
+        );
+        const successText = await utmPage
+          .locator("[data-waitlist-form-success]")
+          .innerText();
+        assert.match(successText, /early access is ready/);
+        assert.equal(utmPosts.length, 1);
+        const sent = utmPosts[0];
+        assert.equal(sent.utmSource, "instagram");
+        assert.equal(sent.utmMedium, "social");
+        assert.equal(sent.utmCampaign, "waitlist-launch");
+        assert.equal(sent.utmContent, "bio");
+        assert.equal("utmTerm" in sent, false);
+        assert.equal(sent.landingPage, sanitiseLandingPage(WAITLIST_UTM_URL));
+        assert.equal(
+          sent.landingPage,
+          "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio",
+        );
+        assert.equal("referrer" in sent, false);
+        assert.equal(sent.sourcePage, "/waitlist");
+        assert.equal(sent.sourceSite, "https://leasemate.singletonsd.com");
+        assert.equal(sent.formType, "waitlist");
+        assert.equal(sent.product, "leasemate");
+        assert.equal(sent.feature, "waitlist");
+        assert.equal(sent.consent, true);
+        assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
+        assert.equal(
+          sent.consentTextVersion,
+          "leasemate-waitlist-notice-2026-11-29c",
+        );
+        assert.equal(sent.marketingOptIn, false);
+        assertWaitlistPostKeys(sent);
+      } finally {
+        await utmContext.close();
+      }
+    }
+
+    const failContext = await browser.newContext();
+    await failContext.route("https://support.singletonsd.com/**", (route) =>
+      route.abort(),
+    );
+    const failPage = await failContext.newPage();
     try {
-      await utmPage.route(
-        "https://leasemate.singletonsd.com/**",
+      let allowTurnstileScript = false;
+      await failPage.route(
+        (url) =>
+          url.hostname === "challenges.cloudflare.com" &&
+          url.pathname.includes("/turnstile/"),
         async (route) => {
-          const url = new URL(route.request().url());
-          const localUrl = `${origin}${url.pathname}${url.search}`;
-          const response = await route.fetch({ url: localUrl });
-          await route.fulfill({ response });
-        },
-      );
-      await utmPage.route("https://analytics.singletonsd.com/**", (route) =>
-        route.abort(),
-      );
-      await utmPage.route("https://challenges.cloudflare.com/**", (route) =>
-        route.abort(),
-      );
-      await utmPage.route(
-        "https://api.singletonsd.com/v1/leads",
-        async (route) => {
-          const request = route.request();
-          const body = request.postDataJSON();
-          utmPosts.push(body);
+          if (!allowTurnstileScript) {
+            await route.abort("failed");
+            return;
+          }
           await route.fulfill({
-            status: 202,
-            contentType: "application/json",
-            body: JSON.stringify({
-              id: "550e8400-e29b-41d4-a716-446655440099",
-            }),
+            status: 200,
+            contentType: "application/javascript",
+            body: TURNSTILE_STUB_SCRIPT,
           });
         },
       );
-      await utmPage.goto(WAITLIST_UTM_URL, { waitUntil: "networkidle" });
-      const consentLabel = await utmPage
-        .locator("label:has(#waitlist-consent)")
+      await failPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+      await failPage.waitForSelector("[data-lead-turnstile-retry]");
+      const loadError = await failPage
+        .locator("[data-contact-form-error]:not([hidden])")
         .innerText();
-      const marketingLabel = await utmPage
-        .locator("label:has(#waitlist-marketing)")
-        .innerText();
-      const notice = await utmPage
-        .locator("[data-waitlist-form-notice]")
-        .innerText();
+      assert.equal(loadError.trim(), TURNSTILE_LOAD_ERROR);
       assert.equal(
-        consentLabel.replace(/\s+/g, " ").trim(),
-        "I have read the LeaseMate Waitlist Privacy Notice and agree to join the LeaseMate waitlist. LeaseMate will email me at the address I entered when early access is ready, including the founding member discount (my first 3 months free, then 25% off the standard price until 12 months from the day my account is created), which applies to everyone who joins the waitlist before it closes.",
+        await failPage.locator("[data-contact-form-submit]").isDisabled(),
+        true,
       );
-      assert.match(
-        marketingLabel,
-        /Optional: send me occasional updates about LeaseMate/,
+      allowTurnstileScript = true;
+      await failPage.locator("[data-lead-turnstile-retry]").click();
+      await failPage.waitForFunction(
+        () => !document.querySelector("[data-contact-form-submit]")?.disabled,
       );
-      assert.doesNotMatch(consentLabel, /the day I start|500 places/);
-      assert.equal(
-        notice.replace(/\s+/g, " ").trim(),
-        "LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trust (ABN 80 117 420 830). We use your email address to tell you when early access is ready, including the founding member discount of your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, which applies to everyone who joins the waitlist before it closes, and, only if you tick the optional box, to send you news, tips and offers about LeaseMate, until you unsubscribe. We also record which link or post brought you here, and your IP address and browser details when you submit the form. You can unsubscribe at any time. Unsubscribing does not cancel the founding member discount. See our LeaseMate Waitlist Privacy Notice.",
-      );
-      assert.doesNotMatch(notice, /the day you start|500 places/);
-      assert.doesNotMatch(marketingLabel, /Unchecked by default/);
-      assert.equal(
-        await utmPage.locator("#waitlist-marketing").isChecked(),
-        false,
-      );
-      await utmPage.locator("#waitlist-name").fill("Ada Lovelace");
-      await utmPage.locator("#waitlist-email").fill("ada@example.com");
-      await utmPage.locator("#waitlist-consent").check();
-      await utmPage.waitForFunction(
-        () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
-      );
-      await utmPage.locator("[data-waitlist-form-submit]").click();
-      await utmPage.waitForSelector(
-        "[data-waitlist-form-success]:not([hidden])",
-      );
-      const successText = await utmPage
-        .locator("[data-waitlist-form-success]")
-        .innerText();
-      assert.match(successText, /early access is ready/);
-      assert.equal(utmPosts.length, 1);
-      const sent = utmPosts[0];
-      assert.equal(sent.utmSource, "instagram");
-      assert.equal(sent.utmMedium, "social");
-      assert.equal(sent.utmCampaign, "waitlist-launch");
-      assert.equal(sent.utmContent, "bio");
-      assert.equal("utmTerm" in sent, false);
-      assert.equal(sent.landingPage, sanitiseLandingPage(WAITLIST_UTM_URL));
-      assert.equal(
-        sent.landingPage,
-        "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio",
-      );
-      assert.equal("referrer" in sent, false);
-      assert.equal(sent.sourcePage, "/waitlist");
-      assert.equal(sent.sourceSite, "https://leasemate.singletonsd.com");
-      assert.equal(sent.formType, "waitlist");
-      assert.equal(sent.product, "leasemate");
-      assert.equal(sent.feature, "waitlist");
-      assert.equal(sent.consent, true);
-      assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
-      assert.equal(
-        sent.consentTextVersion,
-        "leasemate-waitlist-notice-2026-11-29c",
-      );
-      assert.equal(sent.marketingOptIn, false);
-      assertWaitlistPostKeys(sent);
     } finally {
-      await utmContext.close();
+      await failContext.close();
     }
-  }
 
-  const failContext = await browser.newContext();
-  await failContext.route("https://support.singletonsd.com/**", (route) =>
-    route.abort(),
-  );
-  const failPage = await failContext.newPage();
-  try {
-    let allowTurnstileScript = false;
-    await failPage.route(
-      (url) =>
-        url.hostname === "challenges.cloudflare.com" &&
-        url.pathname.includes("/turnstile/"),
-      async (route) => {
-        if (!allowTurnstileScript) {
-          await route.abort("failed");
-          return;
-        }
-        await route.fulfill({
-          status: 200,
-          contentType: "application/javascript",
-          body: TURNSTILE_STUB_SCRIPT,
+    await runContactPiiProbe(browser, origin);
+
+    {
+      await page.goto(
+        `${origin}/contact/?name=Ada%20Lovelace&email=ada%40example.com&role=owner`,
+        { waitUntil: "networkidle" },
+      );
+      await page.waitForFunction(() => {
+        const url = new URL(location.href);
+        return !url.searchParams.has("name") && !url.searchParams.has("email");
+      });
+      assert.equal(await page.locator("#contact-name").inputValue(), "");
+      assert.equal(await page.locator("#contact-email").inputValue(), "");
+      assert.equal(
+        await page.locator("#contact-role").inputValue(),
+        "House owner",
+      );
+      const strippedUrl = new URL(page.url());
+      assert.equal(strippedUrl.searchParams.has("name"), false);
+      assert.equal(strippedUrl.searchParams.has("email"), false);
+      assert.equal(strippedUrl.searchParams.get("role"), "owner");
+      assertNoContactPii(page.url(), {
+        origin,
+        label: "stripped inbound query",
+      });
+    }
+
+    {
+      const tsContext = await browser.newContext();
+      await tsContext.route("https://support.singletonsd.com/**", (route) =>
+        route.abort(),
+      );
+      await tsContext.addInitScript(() => {
+        let lastOptions;
+        let tokenN = 0;
+        window.__turnstileResetCount = 0;
+        window.turnstile = {
+          render(container, options) {
+            lastOptions = options;
+            if (container instanceof HTMLElement) {
+              container.dataset.turnstileReady = "true";
+            }
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => options?.callback?.(token));
+            return "widget-403";
+          },
+          reset() {
+            window.__turnstileResetCount += 1;
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => lastOptions?.callback?.(token));
+          },
+          remove() {},
+        };
+      });
+      const tsPage = await tsContext.newPage();
+      const posts = [];
+      try {
+        await tsPage.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const body = route.request().postDataJSON();
+            posts.push(body);
+            if (posts.length === 1) {
+              await route.fulfill({
+                status: 403,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "turnstile_failed" }),
+              });
+              return;
+            }
+            await route.fulfill({
+              status: 202,
+              contentType: "application/json",
+              body: JSON.stringify({
+                id: "550e8400-e29b-41d4-a716-446655440078",
+              }),
+            });
+          },
+        );
+        await tsPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+        await tsPage.locator("#contact-name").fill("Ada Lovelace");
+        await tsPage.locator("#contact-company").fill("Example House");
+        await tsPage.locator("#contact-email").fill("ada@example.com");
+        await tsPage.locator("#contact-role").selectOption("Other");
+        await tsPage.locator("#contact-message").fill("Turnstile retry.");
+        await tsPage.locator("#contact-consent").check();
+        await tsPage.waitForFunction(
+          () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+        );
+        await tsPage.locator("[data-contact-form-submit]").click();
+        await tsPage.waitForSelector("[data-contact-form-error]:not([hidden])");
+        assert.equal(
+          await tsPage.evaluate(() => window.__turnstileResetCount),
+          1,
+        );
+        await tsPage.waitForFunction(
+          () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+        );
+        await tsPage.locator("[data-contact-form-submit]").click();
+        await tsPage.waitForSelector(
+          "[data-contact-form-success]:not([hidden])",
+        );
+        assert.equal(posts.length, 2);
+        assert.notEqual(posts[0].submissionId, posts[1].submissionId);
+        assert.notEqual(posts[0].turnstileToken, posts[1].turnstileToken);
+      } finally {
+        await tsContext.close();
+      }
+    }
+
+    {
+      const editContext = await browser.newContext();
+      await editContext.route("https://support.singletonsd.com/**", (route) =>
+        route.abort(),
+      );
+      await editContext.addInitScript(() => {
+        let lastOptions;
+        let tokenN = 0;
+        window.__turnstileResetCount = 0;
+        window.turnstile = {
+          render(container, options) {
+            lastOptions = options;
+            if (container instanceof HTMLElement) {
+              container.dataset.turnstileReady = "true";
+            }
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => options?.callback?.(token));
+            return "widget-500-edit";
+          },
+          reset() {
+            window.__turnstileResetCount += 1;
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => lastOptions?.callback?.(token));
+          },
+          remove() {},
+        };
+      });
+      const editPage = await editContext.newPage();
+      const editPosts = [];
+      try {
+        await editPage.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const body = route.request().postDataJSON();
+            editPosts.push(body);
+            if (editPosts.length === 1) {
+              await route.fulfill({
+                status: 500,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "upstream" }),
+              });
+              return;
+            }
+            await route.fulfill({
+              status: 202,
+              contentType: "application/json",
+              body: JSON.stringify({
+                id: "550e8400-e29b-41d4-a716-446655440083",
+              }),
+            });
+          },
+        );
+        await editPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+        await editPage.locator("#contact-name").fill("Ada Lovelace");
+        await editPage.locator("#contact-company").fill("Example House");
+        await editPage.locator("#contact-email").fill("ada@example.com");
+        await editPage.locator("#contact-role").selectOption("Other");
+        await editPage.locator("#contact-message").fill("Edit after 500.");
+        await editPage.locator("#contact-consent").check();
+        await editPage.waitForFunction(
+          () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+        );
+        await editPage.locator("[data-contact-form-submit]").click();
+        await editPage.waitForSelector(
+          "[data-contact-form-error]:not([hidden])",
+        );
+        assert.equal(
+          await editPage.evaluate(() => window.__turnstileResetCount),
+          0,
+        );
+        assert.equal(editPosts.length, 1);
+        const firstId = editPosts[0].submissionId;
+        const firstToken = editPosts[0].turnstileToken;
+        await editPage.locator("#contact-name").fill("Ada Lovelace Edited");
+        await editPage.waitForFunction(
+          () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+        );
+        await editPage.locator("[data-contact-form-submit]").click();
+        await editPage.waitForFunction(
+          () => window.__turnstileResetCount === 1,
+        );
+        assert.equal(
+          editPosts.length,
+          1,
+          "rotated id must reset Turnstile and not POST the old token",
+        );
+        await editPage.waitForFunction(
+          () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+        );
+        await editPage.locator("[data-contact-form-submit]").click();
+        await editPage.waitForSelector(
+          "[data-contact-form-success]:not([hidden])",
+        );
+        assert.equal(editPosts.length, 2);
+        assert.notEqual(editPosts[1].submissionId, firstId);
+        assert.notEqual(editPosts[1].turnstileToken, firstToken);
+      } finally {
+        await editContext.close();
+      }
+    }
+
+    {
+      const waitlistTsContext = await browser.newContext();
+      await waitlistTsContext.route(
+        "https://support.singletonsd.com/**",
+        (route) => route.abort(),
+      );
+      await waitlistTsContext.addInitScript(() => {
+        let lastOptions;
+        let tokenN = 0;
+        window.__turnstileResetCount = 0;
+        window.turnstile = {
+          render(container, options) {
+            lastOptions = options;
+            if (container instanceof HTMLElement) {
+              container.dataset.turnstileReady = "true";
+            }
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => options?.callback?.(token));
+            return "widget-waitlist-403";
+          },
+          reset() {
+            window.__turnstileResetCount += 1;
+            tokenN += 1;
+            const token = `test-turnstile-token-${tokenN}`;
+            queueMicrotask(() => lastOptions?.callback?.(token));
+          },
+          remove() {},
+        };
+      });
+      const waitlistTsPage = await waitlistTsContext.newPage();
+      const waitlistPosts = [];
+      try {
+        await waitlistTsPage.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const body = route.request().postDataJSON();
+            waitlistPosts.push(body);
+            if (waitlistPosts.length === 1) {
+              await route.fulfill({
+                status: 403,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "turnstile_failed" }),
+              });
+              return;
+            }
+            await route.fulfill({
+              status: 202,
+              contentType: "application/json",
+              body: JSON.stringify({
+                id: "550e8400-e29b-41d4-a716-446655440080",
+              }),
+            });
+          },
+        );
+        await waitlistTsPage.goto(`${origin}/waitlist/`, {
+          waitUntil: "networkidle",
         });
-      },
-    );
-    await failPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await failPage.waitForSelector("[data-lead-turnstile-retry]");
-    const loadError = await failPage
-      .locator("[data-contact-form-error]:not([hidden])")
-      .innerText();
-    assert.equal(loadError.trim(), TURNSTILE_LOAD_ERROR);
-    assert.equal(
-      await failPage.locator("[data-contact-form-submit]").isDisabled(),
-      true,
-    );
-    allowTurnstileScript = true;
-    await failPage.locator("[data-lead-turnstile-retry]").click();
-    await failPage.waitForFunction(
-      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
-    );
-  } finally {
-    await failContext.close();
-  }
+        await waitlistTsPage.locator("#waitlist-name").fill("Ada Lovelace");
+        await waitlistTsPage.locator("#waitlist-email").fill("ada@example.com");
+        await waitlistTsPage.locator("#waitlist-consent").check();
+        await waitlistTsPage.waitForFunction(
+          () =>
+            !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+        );
+        await waitlistTsPage.locator("[data-waitlist-form-submit]").click();
+        await waitlistTsPage.waitForSelector(
+          "[data-waitlist-form-error]:not([hidden])",
+        );
+        assert.equal(
+          await waitlistTsPage.evaluate(() => window.__turnstileResetCount),
+          1,
+        );
+        await waitlistTsPage.waitForFunction(
+          () =>
+            !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+        );
+        await waitlistTsPage.locator("[data-waitlist-form-submit]").click();
+        await waitlistTsPage.waitForSelector(
+          "[data-waitlist-form-success]:not([hidden])",
+        );
+        assert.equal(waitlistPosts.length, 2);
+        assert.notEqual(
+          waitlistPosts[0].submissionId,
+          waitlistPosts[1].submissionId,
+        );
+        assert.notEqual(
+          waitlistPosts[0].turnstileToken,
+          waitlistPosts[1].turnstileToken,
+        );
+      } finally {
+        await waitlistTsContext.close();
+      }
+    }
 
-  console.log("lead-forms: ok");
+    {
+      const waitlistKeepContext = await browser.newContext();
+      await waitlistKeepContext.route(
+        "https://support.singletonsd.com/**",
+        (route) => route.abort(),
+      );
+      await waitlistKeepContext.addInitScript(() => {
+        let lastOptions;
+        window.__turnstileResetCount = 0;
+        window.turnstile = {
+          render(container, options) {
+            lastOptions = options;
+            if (container instanceof HTMLElement) {
+              container.dataset.turnstileReady = "true";
+            }
+            queueMicrotask(() => options?.callback?.("test-turnstile-token"));
+            return "widget-waitlist-500";
+          },
+          reset() {
+            window.__turnstileResetCount += 1;
+            queueMicrotask(() =>
+              lastOptions?.callback?.("test-turnstile-token"),
+            );
+          },
+          remove() {},
+        };
+      });
+      const waitlistKeepPage = await waitlistKeepContext.newPage();
+      const waitlistKeepPosts = [];
+      try {
+        await waitlistKeepPage.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const body = route.request().postDataJSON();
+            waitlistKeepPosts.push(body);
+            if (waitlistKeepPosts.length === 1) {
+              await route.fulfill({
+                status: 500,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "upstream" }),
+              });
+              return;
+            }
+            await route.fulfill({
+              status: 202,
+              contentType: "application/json",
+              body: JSON.stringify({
+                id: "550e8400-e29b-41d4-a716-446655440081",
+              }),
+            });
+          },
+        );
+        await waitlistKeepPage.goto(`${origin}/waitlist/`, {
+          waitUntil: "networkidle",
+        });
+        await waitlistKeepPage.locator("#waitlist-name").fill("Ada Lovelace");
+        await waitlistKeepPage
+          .locator("#waitlist-email")
+          .fill("ada@example.com");
+        await waitlistKeepPage.locator("#waitlist-consent").check();
+        await waitlistKeepPage.waitForFunction(
+          () =>
+            !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+        );
+        await waitlistKeepPage.locator("[data-waitlist-form-submit]").click();
+        await waitlistKeepPage.waitForSelector(
+          "[data-waitlist-form-error]:not([hidden])",
+        );
+        assert.equal(
+          await waitlistKeepPage.evaluate(() => window.__turnstileResetCount),
+          0,
+        );
+        await waitlistKeepPage.waitForFunction(
+          () =>
+            !document.querySelector("[data-waitlist-form-submit]")?.disabled,
+        );
+        await waitlistKeepPage.locator("[data-waitlist-form-submit]").click();
+        await waitlistKeepPage.waitForSelector(
+          "[data-waitlist-form-success]:not([hidden])",
+        );
+        assert.equal(waitlistKeepPosts.length, 2);
+        assert.equal(
+          waitlistKeepPosts[0].submissionId,
+          waitlistKeepPosts[1].submissionId,
+        );
+        assert.equal(
+          waitlistKeepPosts[0].turnstileToken,
+          waitlistKeepPosts[1].turnstileToken,
+        );
+      } finally {
+        await waitlistKeepContext.close();
+      }
+    }
+
+    {
+      const hpPosts = await mockLeads(async () => ({
+        status: 202,
+        json: { id: "550e8400-e29b-41d4-a716-446655440079" },
+      }));
+      await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+      await page.locator("#contact-name").fill("Ada Lovelace");
+      await page.locator("#contact-company").fill("Example House");
+      await page.locator("#contact-email").fill("ada@example.com");
+      await page.locator("#contact-role").selectOption("Other");
+      await page.locator("#contact-message").fill("Honeypot payload key.");
+      await page.locator("#contact-consent").check();
+      await page
+        .locator('.lead-form__honeypot input[name="lm_hp_trap"]')
+        .fill("https://spam.example", { force: true });
+      await page.waitForFunction(
+        () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+      );
+      await page.locator("[data-contact-form-submit]").click();
+      await page.waitForSelector("[data-contact-form-success]:not([hidden])");
+      assert.equal(hpPosts.length, 1);
+      assert.equal(hpPosts[0].body.website, "https://spam.example");
+      assert.equal(
+        Object.prototype.hasOwnProperty.call(hpPosts[0].body, "website"),
+        true,
+      );
+      await page.unroute("https://api.singletonsd.com/v1/leads");
+    }
+
+    console.log("lead-forms: ok");
+  }
 } finally {
   await browser.close();
   await new Promise((resolve) => leadOnServer.close(resolve));
