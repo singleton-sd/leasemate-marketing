@@ -155,13 +155,14 @@ test("waitlist island posts through analytics-kit with no inline UTM code", asyn
     "leasemate-waitlist-notice-2026-11-29c",
   );
   assert.match(island, /from ["']@singleton-sd\/analytics-kit["']/);
-  assert.match(island, /submitLead\(/);
+  assert.match(island, /buildLeadRequest\(/);
+  assert.match(island, /submitLeadRequest\(/);
   assert.match(island, /WAITLIST_CONSENT_TEXT_VERSION/);
   assert.doesNotMatch(island, /sessionStorage/);
   assert.doesNotMatch(island, /location\.search|URLSearchParams/);
   assert.doesNotMatch(island, /utmSource\s*=/);
   assert.doesNotMatch(island, /marketingConsentTextVersion/);
-  assert.doesNotMatch(island, /buildLeadRequest|submitLeadRequest/);
+  assert.doesNotMatch(island, /\bsubmitLead\(/);
   assert.match(island, /trackWaitlistSignupIfOk\(/);
   assert.match(island, /\bget\b/);
   assert.match(island, /\btrackEvent\b/);

@@ -183,6 +183,7 @@ await context.route("https://support.singletonsd.com/**", (route) =>
 );
 await context.addInitScript(() => {
   let lastOptions;
+  window.__turnstileResetCount = 0;
   window.turnstile = {
     render(container, options) {
       lastOptions = options;
@@ -193,6 +194,7 @@ await context.addInitScript(() => {
       return "widget-test";
     },
     reset() {
+      window.__turnstileResetCount += 1;
       queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
     },
     remove() {},
@@ -264,6 +266,11 @@ try {
     .fill("Please follow up about a house lease.");
   await page.locator("#contact-consent").check();
   assert.equal(await page.locator("#contact-marketing").isChecked(), false);
+  const honeypot = page.locator(".lead-form__honeypot input");
+  assert.equal(await honeypot.getAttribute("name"), "lm_hp_trap");
+  assert.notEqual(await honeypot.getAttribute("name"), "website");
+  assert.equal(await honeypot.getAttribute("autocomplete"), "off");
+  assert.equal(await honeypot.getAttribute("tabindex"), "-1");
 
   const submit = page.locator("[data-contact-form-submit]");
   await page.waitForFunction(
@@ -292,6 +299,7 @@ try {
   assert.match(sent.submissionId, /^[0-9a-f-]{36}$/i);
   assert.match(sent.message, /I am a… House owner/);
   assert.equal("role" in sent, false);
+  assert.equal("website" in sent, false);
   assert.ok(JSON.stringify(sent).length < 16 * 1024);
 
   await page.unroute("https://api.singletonsd.com/v1/leads");
@@ -360,6 +368,11 @@ try {
   );
   await page.locator("[data-contact-form-submit]").click();
   await page.waitForSelector("[data-contact-form-error]:not([hidden])");
+  assert.equal(
+    await page.evaluate(() => window.__turnstileResetCount),
+    0,
+    "500 must keep the Turnstile token (no widget reset)",
+  );
   await page.waitForFunction(
     () => !document.querySelector("[data-contact-form-submit]")?.disabled,
   );
@@ -369,6 +382,10 @@ try {
   assert.equal(
     retryPosts[0].body.submissionId,
     retryPosts[1].body.submissionId,
+  );
+  assert.equal(
+    retryPosts[0].body.turnstileToken,
+    retryPosts[1].body.turnstileToken,
   );
   assert.match(retryPosts[0].body.submissionId, /^[0-9a-f-]{36}$/i);
 
@@ -403,6 +420,11 @@ try {
     json: { error: "function_disabled" },
   }));
   await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
+  const waitlistHoneypot = page.locator(".lead-form__honeypot input");
+  assert.equal(await waitlistHoneypot.getAttribute("name"), "lm_hp_trap");
+  assert.notEqual(await waitlistHoneypot.getAttribute("name"), "website");
+  assert.equal(await waitlistHoneypot.getAttribute("autocomplete"), "off");
+  assert.equal(await waitlistHoneypot.getAttribute("tabindex"), "-1");
   await page.locator("#waitlist-name").fill("Ada Lovelace");
   await page.locator("#waitlist-email").fill("ada@example.com");
   await page.locator("#waitlist-consent").check();
@@ -626,6 +648,215 @@ try {
     );
   } finally {
     await failContext.close();
+  }
+
+  {
+    const piiName = "Pii Probe Ada";
+    const piiEmail = "pii-probe-ada@example.com";
+    const piiContext = await browser.newContext();
+    await piiContext.route("https://support.singletonsd.com/**", (route) =>
+      route.abort(),
+    );
+    await piiContext.addInitScript(() => {
+      let lastOptions;
+      window.__umamiTrackedHrefs = [];
+      const record = () => {
+        window.__umamiTrackedHrefs.push(location.href);
+      };
+      record();
+      const wrap = (method) => {
+        const original = history[method].bind(history);
+        history[method] = (...args) => {
+          const result = original(...args);
+          record();
+          return result;
+        };
+      };
+      wrap("replaceState");
+      wrap("pushState");
+      window.turnstile = {
+        render(container, options) {
+          lastOptions = options;
+          if (container instanceof HTMLElement) {
+            container.dataset.turnstileReady = "true";
+          }
+          queueMicrotask(() => options?.callback?.("test-turnstile-token"));
+          return "widget-pii";
+        },
+        reset() {
+          queueMicrotask(() => lastOptions?.callback?.("test-turnstile-token"));
+        },
+        remove() {},
+      };
+    });
+    const piiPage = await piiContext.newPage();
+    try {
+      await piiPage.route(
+        "https://api.singletonsd.com/v1/leads",
+        async (route) => {
+          await route.fulfill({
+            status: 202,
+            contentType: "application/json",
+            body: JSON.stringify({
+              id: "550e8400-e29b-41d4-a716-446655440077",
+            }),
+          });
+        },
+      );
+      const contactUrl = `${origin}/contact/`;
+      await piiPage.goto(contactUrl, { waitUntil: "networkidle" });
+      await piiPage.locator("#contact-name").fill(piiName);
+      await piiPage.locator("#contact-email").fill(piiEmail);
+      await piiPage.waitForTimeout(400);
+      await piiPage.locator("#contact-company").fill("Example House");
+      await piiPage.locator("#contact-role").selectOption("House owner");
+      await piiPage
+        .locator("#contact-message")
+        .fill("Please follow up about a house lease.");
+      await piiPage.locator("#contact-consent").check();
+      await piiPage.waitForFunction(
+        () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+      );
+      await piiPage.locator("[data-contact-form-submit]").click();
+      await piiPage.waitForSelector(
+        "[data-contact-form-success]:not([hidden])",
+      );
+      const tracked = await piiPage.evaluate(() => window.__umamiTrackedHrefs);
+      const currentHref = piiPage.url();
+      const referrer = await piiPage.evaluate(() => document.referrer);
+      function assertNoContactPii(url, label) {
+        const value = String(url);
+        assert.doesNotMatch(value, /Pii Probe Ada/i, `${label} leaked name`);
+        assert.doesNotMatch(
+          value,
+          /pii-probe-ada@example\.com/i,
+          `${label} leaked email`,
+        );
+        assert.doesNotMatch(value, /@/, `${label} contained @`);
+      }
+      assert.ok(Array.isArray(tracked) && tracked.length > 0);
+      for (const href of tracked) {
+        assertNoContactPii(href, "history URL");
+      }
+      assertNoContactPii(currentHref, "location.href after submit");
+      if (referrer) {
+        assertNoContactPii(referrer, "document.referrer");
+      }
+    } finally {
+      await piiContext.close();
+    }
+  }
+
+  {
+    const tsContext = await browser.newContext();
+    await tsContext.route("https://support.singletonsd.com/**", (route) =>
+      route.abort(),
+    );
+    await tsContext.addInitScript(() => {
+      let lastOptions;
+      let tokenN = 0;
+      window.__turnstileResetCount = 0;
+      window.turnstile = {
+        render(container, options) {
+          lastOptions = options;
+          if (container instanceof HTMLElement) {
+            container.dataset.turnstileReady = "true";
+          }
+          tokenN += 1;
+          const token = `test-turnstile-token-${tokenN}`;
+          queueMicrotask(() => options?.callback?.(token));
+          return "widget-403";
+        },
+        reset() {
+          window.__turnstileResetCount += 1;
+          tokenN += 1;
+          const token = `test-turnstile-token-${tokenN}`;
+          queueMicrotask(() => lastOptions?.callback?.(token));
+        },
+        remove() {},
+      };
+    });
+    const tsPage = await tsContext.newPage();
+    const posts = [];
+    try {
+      await tsPage.route(
+        "https://api.singletonsd.com/v1/leads",
+        async (route) => {
+          const body = route.request().postDataJSON();
+          posts.push(body);
+          if (posts.length === 1) {
+            await route.fulfill({
+              status: 403,
+              contentType: "application/json",
+              body: JSON.stringify({ error: "turnstile_failed" }),
+            });
+            return;
+          }
+          await route.fulfill({
+            status: 202,
+            contentType: "application/json",
+            body: JSON.stringify({
+              id: "550e8400-e29b-41d4-a716-446655440078",
+            }),
+          });
+        },
+      );
+      await tsPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+      await tsPage.locator("#contact-name").fill("Ada Lovelace");
+      await tsPage.locator("#contact-company").fill("Example House");
+      await tsPage.locator("#contact-email").fill("ada@example.com");
+      await tsPage.locator("#contact-role").selectOption("Other");
+      await tsPage.locator("#contact-message").fill("Turnstile retry.");
+      await tsPage.locator("#contact-consent").check();
+      await tsPage.waitForFunction(
+        () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+      );
+      await tsPage.locator("[data-contact-form-submit]").click();
+      await tsPage.waitForSelector("[data-contact-form-error]:not([hidden])");
+      assert.equal(
+        await tsPage.evaluate(() => window.__turnstileResetCount),
+        1,
+      );
+      await tsPage.waitForFunction(
+        () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+      );
+      await tsPage.locator("[data-contact-form-submit]").click();
+      await tsPage.waitForSelector("[data-contact-form-success]:not([hidden])");
+      assert.equal(posts.length, 2);
+      assert.notEqual(posts[0].submissionId, posts[1].submissionId);
+      assert.notEqual(posts[0].turnstileToken, posts[1].turnstileToken);
+    } finally {
+      await tsContext.close();
+    }
+  }
+
+  {
+    const hpPosts = await mockLeads(async () => ({
+      status: 202,
+      json: { id: "550e8400-e29b-41d4-a716-446655440079" },
+    }));
+    await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await page.locator("#contact-name").fill("Ada Lovelace");
+    await page.locator("#contact-company").fill("Example House");
+    await page.locator("#contact-email").fill("ada@example.com");
+    await page.locator("#contact-role").selectOption("Other");
+    await page.locator("#contact-message").fill("Honeypot payload key.");
+    await page.locator("#contact-consent").check();
+    await page
+      .locator('.lead-form__honeypot input[name="lm_hp_trap"]')
+      .fill("https://spam.example", { force: true });
+    await page.waitForFunction(
+      () => !document.querySelector("[data-contact-form-submit]")?.disabled,
+    );
+    await page.locator("[data-contact-form-submit]").click();
+    await page.waitForSelector("[data-contact-form-success]:not([hidden])");
+    assert.equal(hpPosts.length, 1);
+    assert.equal(hpPosts[0].body.website, "https://spam.example");
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(hpPosts[0].body, "website"),
+      true,
+    );
+    await page.unroute("https://api.singletonsd.com/v1/leads");
   }
 
   console.log("lead-forms: ok");

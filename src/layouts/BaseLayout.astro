@@ -6,6 +6,7 @@ import ChatwootWidget from "../components/ChatwootWidget.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import UmamiAnalytics from "../components/UmamiAnalytics.astro";
+import { canonicalUrlForBuild, robotsContentForBuild } from "../lib/base-path";
 import { withBase } from "../lib/nav";
 
 interface Props {
@@ -33,7 +34,8 @@ function absoluteAsset(assetPath: string): string {
   return new URL(trimmed, new URL(base, siteRoot)).href;
 }
 
-const canonicalUrl = new URL(Astro.url.pathname, siteRoot).toString();
+const robotsContent = robotsContentForBuild(robots, base);
+const canonicalUrl = canonicalUrlForBuild(Astro.url.pathname, base, siteRoot);
 const ogImageUrl = absoluteAsset("og-image.png");
 const logoUrl = absoluteAsset("favicon.svg");
 const websiteId = `${new URL(base, siteRoot).href.replace(/\/?$/, "/")}#website`;
@@ -78,7 +80,7 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
-    <meta name="robots" content={robots} />
+    <meta name="robots" content={robotsContent} />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
 

@@ -117,6 +117,11 @@ const [
 
 const previewBase =
   process.env.PREVIEW_BASE_PATH || detectPreviewBaseFromHtml(indexHtml);
+const isPreview = Boolean(previewBase);
+
+function expectedRobots(productionValue) {
+  return isPreview ? "noindex,nofollow" : productionValue;
+}
 
 const privacyDescription = getTextBetween(
   privacyMd,
@@ -152,13 +157,26 @@ testMetadata("canonical + robots meta", () => {
       "i",
     ),
   );
-  assert.match(indexHtml, /<meta name="robots" content="index,follow"\s*\/?>/i);
+  assert.doesNotMatch(
+    indexHtml,
+    /<link\s+rel="canonical"\s+href="[^"]*\/pr-preview\//i,
+  );
+  assert.match(
+    indexHtml,
+    new RegExp(
+      `<meta name="robots" content="${expectedRobots("index,follow")}"\\s*/?>`,
+      "i",
+    ),
+  );
 });
 
 testMetadata("404 is noindex", () => {
   assert.match(
     notFoundHtml,
-    /<meta name="robots" content="noindex,follow"\s*\/?>/i,
+    new RegExp(
+      `<meta name="robots" content="${expectedRobots("noindex,follow")}"\\s*/?>`,
+      "i",
+    ),
   );
 });
 
@@ -167,11 +185,17 @@ testMetadata(
   () => {
     assert.match(
       privacyHtml,
-      /<meta name="robots" content="noindex,follow"\s*\/?>/i,
+      new RegExp(
+        `<meta name="robots" content="${expectedRobots("noindex,follow")}"\\s*/?>`,
+        "i",
+      ),
     );
     assert.match(
       termsHtml,
-      /<meta name="robots" content="noindex,follow"\s*\/?>/i,
+      new RegExp(
+        `<meta name="robots" content="${expectedRobots("noindex,follow")}"\\s*/?>`,
+        "i",
+      ),
     );
     const privacyMetaDescription = getNamedMetaContent(
       privacyHtml,
@@ -223,7 +247,10 @@ testMetadata(
     assert.equal(metaDescription, waitlistPrivacyDescription);
     assert.match(
       waitlistPrivacyHtml,
-      /<meta name="robots" content="index,follow"\s*\/?>/i,
+      new RegExp(
+        `<meta name="robots" content="${expectedRobots("index,follow")}"\\s*/?>`,
+        "i",
+      ),
     );
     assert.doesNotMatch(waitlistPrivacyHtml, /DRAFT — not in force/i);
     assert.doesNotMatch(waitlistPrivacyHtml, /<blockquote>/i);
@@ -454,6 +481,7 @@ testMetadata("sitemap lists primary public routes", () => {
 testMetadata("sitemap and robots reference production domain", () => {
   assert.match(robotsTxt, /User-agent:\s*\*/i);
   assert.match(robotsTxt, /Disallow:\s*\/admin\//i);
+  assert.match(robotsTxt, /Disallow:\s*\/pr-preview\//i);
   assert.match(
     robotsTxt,
     /Sitemap:\s*https:\/\/leasemate\.singletonsd\.com\/sitemap\.xml/,

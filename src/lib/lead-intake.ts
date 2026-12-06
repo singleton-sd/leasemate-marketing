@@ -3,6 +3,8 @@
  * Field names and limits match singleton-sd/job-kit `src/leads` on main.
  */
 
+import { stripMatchingBasePrefix } from "./base-path.ts";
+
 export const LEAD_INTAKE_URL = "https://api.singletonsd.com/v1/leads";
 export const LEAD_SOURCE_SITE = "https://leasemate.singletonsd.com";
 export const LEAD_PRODUCT = "leasemate";
@@ -86,6 +88,8 @@ export type LeadSubmitFailure = {
   kind: "validation" | "unavailable" | "retry";
   message: string;
   fields: string[];
+  status: number;
+  code: string;
 };
 
 export type LeadSubmitResult = LeadSubmitSuccess | LeadSubmitFailure;
@@ -169,15 +173,32 @@ export function sourcePageFromLocation(
   pathname: string,
   baseUrl = "/",
 ): string {
-  const normalizedBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
-  let path = pathname || "/";
-  if (normalizedBase && path.startsWith(normalizedBase)) {
-    path = path.slice(normalizedBase.length) || "/";
-  }
+  let path = stripMatchingBasePrefix(pathname, baseUrl);
   if (!path.startsWith("/")) path = `/${path}`;
   const withoutTrailing =
     path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
   return clipSourcePage(withoutTrailing) ?? "/";
+}
+
+export type LeadRetryDisposition = {
+  resetTurnstile: boolean;
+  rotateSubmissionId: boolean;
+};
+
+/**
+ * job-kit uses submissionId as the Turnstile idempotency_key. A new token
+ * under an old key replays the previous verification result.
+ * 403 turnstile_failed: mint a new id and reset the widget.
+ * 503/500 (and other errors): keep the token and the id.
+ */
+export function leadRetryDisposition(result: {
+  status?: number;
+  code?: string;
+}): LeadRetryDisposition {
+  if (result.status === 403 && result.code === "turnstile_failed") {
+    return { resetTurnstile: true, rotateSubmissionId: true };
+  }
+  return { resetTurnstile: false, rotateSubmissionId: false };
 }
 
 export function buildLeadRequest(input: LeadPayloadInput): LeadRequestBody {
@@ -218,7 +239,7 @@ export function buildLeadRequest(input: LeadPayloadInput): LeadRequestBody {
   }
 }
 
-export function leadRequestBytes(body: LeadRequestBody): number {
+export function leadRequestBytes(body: object): number {
   return new TextEncoder().encode(JSON.stringify(body)).length;
 }
 
@@ -262,6 +283,16 @@ function validationMessage(fields: string[]): string {
   return `Please check: ${labels.join(", ")}.`;
 }
 
+function leadFailure(
+  kind: LeadSubmitFailure["kind"],
+  message: string,
+  fields: string[],
+  status: number,
+  code: string,
+): LeadSubmitFailure {
+  return { ok: false, kind, message, fields, status, code };
+}
+
 export function mapLeadHttpError(
   status: number,
   data: unknown,
@@ -269,80 +300,86 @@ export function mapLeadHttpError(
   const { code, fields } = parseLeadErrorBody(data);
 
   if (status === 400) {
-    return {
-      ok: false,
-      kind: "validation",
-      message: validationMessage(fields),
+    return leadFailure(
+      "validation",
+      validationMessage(fields),
       fields,
-    };
+      status,
+      code,
+    );
   }
 
   if (status === 413) {
-    return {
-      ok: false,
-      kind: "validation",
-      message: "Please shorten the message and try again.",
-      fields: ["message"],
-    };
+    return leadFailure(
+      "validation",
+      "Please shorten the message and try again.",
+      ["message"],
+      status,
+      code,
+    );
   }
 
   if (status === 415) {
-    return {
-      ok: false,
-      kind: "retry",
-      message: "We could not send your request. Please try again shortly.",
-      fields: [],
-    };
+    return leadFailure(
+      "retry",
+      "We could not send your request. Please try again shortly.",
+      [],
+      status,
+      code,
+    );
   }
 
   if (status === 404 && code === "function_disabled") {
-    return {
-      ok: false,
-      kind: "unavailable",
-      message:
-        "Lead intake is temporarily unavailable. Please try again later.",
-      fields: [],
-    };
+    return leadFailure(
+      "unavailable",
+      "Lead intake is temporarily unavailable. Please try again later.",
+      [],
+      status,
+      code,
+    );
   }
 
   if (status === 403 || status === 429 || status >= 500) {
-    return {
-      ok: false,
-      kind: "retry",
-      message: "We could not send your request. Please try again shortly.",
-      fields: [],
-    };
+    return leadFailure(
+      "retry",
+      "We could not send your request. Please try again shortly.",
+      [],
+      status,
+      code,
+    );
   }
 
   if (status === 404) {
-    return {
-      ok: false,
-      kind: "unavailable",
-      message:
-        "Lead intake is temporarily unavailable. Please try again later.",
-      fields: [],
-    };
+    return leadFailure(
+      "unavailable",
+      "Lead intake is temporarily unavailable. Please try again later.",
+      [],
+      status,
+      code,
+    );
   }
 
-  return {
-    ok: false,
-    kind: "retry",
-    message: "We could not send your request. Please try again shortly.",
-    fields: [],
-  };
+  return leadFailure(
+    "retry",
+    "We could not send your request. Please try again shortly.",
+    [],
+    status,
+    code,
+  );
 }
 
 export async function submitLeadRequest(
-  body: LeadRequestBody,
+  body: object,
   fetchImpl: typeof fetch = fetch,
 ): Promise<LeadSubmitResult> {
   if (leadRequestBytes(body) > LEAD_BODY_MAX_BYTES) {
-    return {
-      ok: false,
-      kind: "validation",
-      message: "Please shorten the message and try again.",
-      fields: ["message"],
-    };
+    return leadFailure(
+      "validation",
+      "Please shorten the message and try again.",
+      ["message"],
+      413,
+      "payload_too_large",
+    );
   }
 
   const controller = new AbortController();
@@ -377,21 +414,24 @@ export async function submitLeadRequest(
         "id" in data &&
         typeof data.id === "string"
           ? data.id
-          : body.submissionId;
+          : "submissionId" in body && typeof body.submissionId === "string"
+            ? body.submissionId
+            : "";
       return { ok: true, id };
     }
 
     return mapLeadHttpError(response.status, data);
   } catch (err) {
     const timedOut = err instanceof DOMException && err.name === "AbortError";
-    return {
-      ok: false,
-      kind: "unavailable",
-      message: timedOut
+    return leadFailure(
+      "unavailable",
+      timedOut
         ? "Lead intake is temporarily unavailable. Please try again later."
         : "We could not reach the server. Check your connection and try again.",
-      fields: [],
-    };
+      [],
+      0,
+      timedOut ? "timeout" : "network",
+    );
   } finally {
     clearTimeout(timeoutId);
   }
