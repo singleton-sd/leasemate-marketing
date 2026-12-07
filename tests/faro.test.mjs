@@ -192,6 +192,42 @@ function assertSkipDedupe(event) {
   assert.equal(event.options?.skipDedupe, true);
 }
 
+const DIRTY_WAITLIST_URL =
+  "https://leasemate.test/waitlist/?role=owner&email=victim%40example.com&utm_source=ig#frag";
+const PII_EMAIL = /victim%40example\.com|victim@example\.com/i;
+
+function stringLeaves(value, acc = []) {
+  if (typeof value === "string") {
+    acc.push(value);
+    return acc;
+  }
+  if (Array.isArray(value)) {
+    for (const entry of value) stringLeaves(entry, acc);
+    return acc;
+  }
+  if (value && typeof value === "object") {
+    for (const entry of Object.values(value)) stringLeaves(entry, acc);
+  }
+  return acc;
+}
+
+function assertWireUrlHasNoQueryHashOrEmail(item) {
+  const url = item?.meta?.page?.url;
+  assert.equal(typeof url, "string");
+  assert.equal(url.includes("?"), false, `page.url must drop query: ${url}`);
+  assert.equal(url.includes("#"), false, `page.url must drop hash: ${url}`);
+  assert.doesNotMatch(url, PII_EMAIL);
+  const parsed = new URL(url);
+  assert.equal(url, `${parsed.origin}${parsed.pathname}`);
+  const wire = JSON.stringify(item);
+  assert.doesNotMatch(wire, PII_EMAIL);
+  for (const leaf of stringLeaves(item.meta)) {
+    assert.equal(leaf.includes("?"), false, `meta query leak: ${leaf}`);
+    assert.equal(leaf.includes("#"), false, `meta hash leak: ${leaf}`);
+    assert.doesNotMatch(leaf, PII_EMAIL);
+  }
+}
+
 test("waitlist island reports one waitlist_submit_failed on failed POST", async () => {
   const island = await readFile(
     new URL("src/components/WaitlistFormIsland.tsx", root),
@@ -322,6 +358,7 @@ test("faro module keeps auto-instrumentation off and never uses page test", asyn
     /page:\s*["']test["']|["']test["']\s*,\s*WAITLIST_FARO_PAGE/,
   );
   assert.match(source, /skipDedupe:\s*true/);
+  assert.match(source, /beforeSend/);
   assert.match(source, /import\.meta\.env\.PUBLIC_FARO_COLLECTOR_URL/);
   assert.match(source, /import\.meta\.env\.PUBLIC_FARO_APP_NAME/);
   assert.doesNotMatch(source, /const env = import\.meta\.env/);
@@ -504,6 +541,56 @@ test("CORS fetch reject and timeout report network with string status 0", async 
     /ada@example\.test/,
   );
   assert.doesNotMatch(JSON.stringify(events[0].attributes), /Ada Test/);
+  faro.setWaitlistFaroTestHooks();
+});
+
+test("failed submit wire payload page URL has no query, hash, or email", async () => {
+  const faro = await loadFaro();
+  const items = [];
+  const inits = [];
+
+  class SessionInstrumentation {
+    name = "session";
+  }
+
+  faro.setWaitlistFaroTestHooks({
+    collectorUrl: FAKE_COLLECTOR_URL,
+    environment: "dev",
+    SessionInstrumentation,
+    initializeFaro(config) {
+      inits.push(config);
+      return {
+        api: {
+          pushEvent(name, attributes, domain, options) {
+            const item = {
+              type: "event",
+              payload: { name, attributes, domain },
+              meta: {
+                page: { url: DIRTY_WAITLIST_URL },
+                browser: { userAgent: "test-agent" },
+                session: { id: "sess-1" },
+              },
+              options,
+            };
+            const sent = config.beforeSend
+              ? config.beforeSend(structuredClone(item))
+              : item;
+            items.push(sent);
+          },
+        },
+      };
+    },
+  });
+
+  faro.reportWaitlistSubmitFailed("network", FAKE_PAGE, 0);
+
+  assert.equal(inits.length, 1);
+  assert.equal(typeof inits[0].beforeSend, "function");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].meta.page.url, "https://leasemate.test/waitlist/");
+  assertWireUrlHasNoQueryHashOrEmail(items[0]);
+  assert.equal(items[0].payload.name, "waitlist_submit_failed");
+  assert.equal(items[0].payload.attributes.kind, "network");
   faro.setWaitlistFaroTestHooks();
 });
 

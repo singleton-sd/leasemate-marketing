@@ -39,6 +39,7 @@ type WaitlistFaroInitConfig = {
     environment: FaroAppEnvironment;
   };
   instrumentations: Instrumentation[];
+  beforeSend: (item: { meta?: { page?: { url?: string } } }) => unknown;
   sessionTracking: {
     enabled: true;
     persistent: false;
@@ -157,6 +158,19 @@ function createWaitlistFaro(
       environment: resolveFaroAppEnvironment(),
     },
     instrumentations: [new SessionCtor() as Instrumentation],
+    // Faro's default page meta sends location.href (query + hash) with every item.
+    beforeSend: (item) => {
+      const page = item.meta?.page;
+      if (page?.url) {
+        try {
+          const u = new URL(page.url);
+          page.url = u.origin + u.pathname;
+        } catch {
+          page.url = "";
+        }
+      }
+      return item;
+    },
     sessionTracking: FARO_SESSION_TRACKING,
   };
   return initialize(config);
