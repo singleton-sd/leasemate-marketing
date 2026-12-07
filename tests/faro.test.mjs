@@ -122,6 +122,16 @@ function assertPayloadShape(attributes) {
   assert.notEqual(attributes.page, "test");
 }
 
+function mockFaroClient(events) {
+  return {
+    api: {
+      pushEvent(name, attributes, _domain, options) {
+        events.push({ name, attributes, options });
+      },
+    },
+  };
+}
+
 function createFaroHarness(faro, overrides = {}) {
   const events = [];
   const inits = [];
@@ -137,18 +147,49 @@ function createFaroHarness(faro, overrides = {}) {
     SessionInstrumentation,
     initializeFaro(config) {
       inits.push(config);
+      return mockFaroClient(events);
+    },
+    ...overrides,
+  });
+
+  return { events, inits, SessionInstrumentation };
+}
+
+function createAsyncFaroHarness(faro, overrides = {}) {
+  const events = [];
+  const inits = [];
+  let releaseImport = () => {};
+  const importReady = new Promise((resolve) => {
+    releaseImport = resolve;
+  });
+
+  class SessionInstrumentation {
+    name = "session";
+  }
+
+  faro.setWaitlistFaroTestHooks({
+    collectorUrl: FAKE_COLLECTOR_URL,
+    appName: "singletonsd-marketing-waitlist",
+    environment: "dev",
+    SessionInstrumentation,
+    async importSdk() {
+      await importReady;
       return {
-        api: {
-          pushEvent(name, attributes) {
-            events.push({ name, attributes });
-          },
+        SessionInstrumentation,
+        initializeFaro(config) {
+          inits.push(config);
+          return mockFaroClient(events);
         },
       };
     },
     ...overrides,
   });
 
-  return { events, inits, SessionInstrumentation };
+  return { events, inits, SessionInstrumentation, releaseImport };
+}
+
+function assertSkipDedupe(event) {
+  assert.equal(event.options?.skipDedupe, true);
 }
 
 test("waitlist island reports one waitlist_submit_failed on failed POST", async () => {
@@ -280,6 +321,11 @@ test("faro module keeps auto-instrumentation off and never uses page test", asyn
     source,
     /page:\s*["']test["']|["']test["']\s*,\s*WAITLIST_FARO_PAGE/,
   );
+  assert.match(source, /skipDedupe:\s*true/);
+  assert.match(source, /import\.meta\.env\.PUBLIC_FARO_COLLECTOR_URL/);
+  assert.match(source, /import\.meta\.env\.PUBLIC_FARO_APP_NAME/);
+  assert.doesNotMatch(source, /const env = import\.meta\.env/);
+  assert.doesNotMatch(source, /import\.meta\.env as /);
 });
 
 test("mapFailKind covers each Faro kind including origin_not_allowed as server", async () => {
@@ -310,8 +356,105 @@ test("exactly one waitlist_submit_failed event per failed attempt for each kind"
     assert.equal(events[0].attributes.page, FAKE_PAGE);
     assert.equal(events[0].attributes.status, example.status);
     assertPayloadShape(events[0].attributes);
+    assertSkipDedupe(events[0]);
     faro.setWaitlistFaroTestHooks();
   }
+});
+
+test("identical consecutive failures each emit waitlist_submit_failed with skipDedupe", async () => {
+  const faro = await loadFaro();
+  const { events } = createFaroHarness(faro);
+
+  faro.reportWaitlistSubmitFailed("network", FAKE_PAGE, 0);
+  faro.reportWaitlistSubmitFailed("network", FAKE_PAGE, 0);
+
+  assert.equal(events.length, 2);
+  for (const event of events) {
+    assert.equal(event.name, "waitlist_submit_failed");
+    assert.equal(event.attributes.kind, "network");
+    assert.equal(event.attributes.page, FAKE_PAGE);
+    assert.equal(event.attributes.status, "0");
+    assertPayloadShape(event.attributes);
+    assertSkipDedupe(event);
+  }
+  faro.setWaitlistFaroTestHooks();
+});
+
+test("async SDK import shares one pending init and pushes once per report", async () => {
+  const faro = await loadFaro();
+  const { events, inits, releaseImport } = createAsyncFaroHarness(faro);
+
+  assert.doesNotThrow(() => {
+    faro.reportWaitlistSubmitFailed("network", FAKE_PAGE, 0);
+    faro.reportWaitlistSubmitFailed("rate_limit", FAKE_PAGE, 429);
+  });
+  assert.equal(events.length, 0);
+  assert.equal(inits.length, 0);
+
+  releaseImport();
+  await faro.flushWaitlistFaroForTests();
+
+  assert.equal(inits.length, 1);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].attributes.kind, "network");
+  assert.equal(events[0].attributes.status, "0");
+  assert.equal(events[1].attributes.kind, "rate_limit");
+  assert.equal(events[1].attributes.status, "429");
+  for (const event of events) {
+    assert.equal(event.name, "waitlist_submit_failed");
+    assert.equal(event.attributes.page, FAKE_PAGE);
+    assertPayloadShape(event.attributes);
+    assertSkipDedupe(event);
+  }
+  faro.setWaitlistFaroTestHooks();
+});
+
+test("async SDK import rejection does not throw and a later report retries", async () => {
+  const faro = await loadFaro();
+  const events = [];
+  let shouldFail = true;
+  const inits = [];
+
+  class SessionInstrumentation {
+    name = "session";
+  }
+
+  faro.setWaitlistFaroTestHooks({
+    collectorUrl: FAKE_COLLECTOR_URL,
+    environment: "dev",
+    SessionInstrumentation,
+    async importSdk() {
+      if (shouldFail) throw new Error("chunk load failed");
+      return {
+        SessionInstrumentation,
+        initializeFaro(config) {
+          inits.push(config);
+          return mockFaroClient(events);
+        },
+      };
+    },
+  });
+
+  assert.doesNotThrow(() => {
+    faro.reportWaitlistSubmitFailed("server", FAKE_PAGE, 500);
+  });
+  await faro.flushWaitlistFaroForTests();
+  assert.equal(events.length, 0);
+  assert.equal(inits.length, 0);
+
+  shouldFail = false;
+  assert.doesNotThrow(() => {
+    faro.reportWaitlistSubmitFailed("server", FAKE_PAGE, 500);
+  });
+  await faro.flushWaitlistFaroForTests();
+  assert.equal(inits.length, 1);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].name, "waitlist_submit_failed");
+  assert.equal(events[0].attributes.kind, "server");
+  assert.equal(events[0].attributes.status, "500");
+  assertPayloadShape(events[0].attributes);
+  assertSkipDedupe(events[0]);
+  faro.setWaitlistFaroTestHooks();
 });
 
 test("successful submit and unused reporter push zero Faro events", async () => {
@@ -355,6 +498,7 @@ test("CORS fetch reject and timeout report network with string status 0", async 
   assert.equal(events[0].attributes.status, "0");
   assert.equal(events[0].attributes.status, String(0));
   assertPayloadShape(events[0].attributes);
+  assertSkipDedupe(events[0]);
   assert.doesNotMatch(
     JSON.stringify(events[0].attributes),
     /ada@example\.test/,
