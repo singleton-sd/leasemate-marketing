@@ -26,6 +26,12 @@ import {
   submissionIdForAttempt,
   submitLeadRequest,
 } from "../lib/lead-intake";
+import {
+  CONTACT_FARO_PAGE,
+  CONTACT_SUBMIT_FAILED_EVENT,
+  mapFailKind,
+  reportFormSubmitFailed,
+} from "../lib/faro";
 import { useZodFormQuerySync } from "../hooks/useZodFormQuerySync";
 import {
   Field,
@@ -258,6 +264,12 @@ export default function ContactFormIsland({
     }
 
     const disposition = leadRetryDisposition(result);
+    reportFormSubmitFailed(
+      CONTACT_SUBMIT_FAILED_EVENT,
+      mapFailKind(result),
+      CONTACT_FARO_PAGE,
+      result.status,
+    );
     if (disposition.rotateSubmissionId) {
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;

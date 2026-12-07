@@ -1,13 +1,17 @@
 /**
- * Minimal Grafana Faro client for waitlist submit failures (ADR-024).
+ * Minimal Grafana Faro client for form submit failures (ADR-024).
  * The collector URL identifies the public Faro app and is not a secret.
  */
 
 import type { BrowserConfig, Instrumentation } from "@grafana/faro-web-sdk";
 
 export const WAITLIST_SUBMIT_FAILED_EVENT = "waitlist_submit_failed" as const;
+export const CONTACT_SUBMIT_FAILED_EVENT = "contact_submit_failed" as const;
 export const WAITLIST_FARO_PAGE = "leasemate-waitlist" as const;
+export const CONTACT_FARO_PAGE = "leasemate-contact" as const;
 export const WAITLIST_FARO_APP_NAME = "singletonsd-marketing-waitlist" as const;
+
+export type FormFailEvent = "waitlist_submit_failed" | "contact_submit_failed";
 
 export const DEFAULT_FARO_COLLECTOR_URL =
   "https://faro-collector-prod-au-southeast-1.grafana.net/collect/13ce93700c0f307fc898502f318bb2d3";
@@ -201,7 +205,7 @@ async function getWaitlistFaroAsync(): Promise<WaitlistFaroClient | null> {
       }
       const url = resolveCollectorUrl();
       if (!url) return null;
-      // Dynamic import keeps @grafana/faro-web-sdk off the waitlist island
+      // Dynamic import keeps @grafana/faro-web-sdk off form islands
       // until a failed submit so the page gzip delta stays under 20 KB (ADR-024).
       const sdk = testHooks?.importSdk
         ? await testHooks.importSdk()
@@ -224,14 +228,27 @@ async function getWaitlistFaroAsync(): Promise<WaitlistFaroClient | null> {
   }
 }
 
+function formFailEventName(event: FormFailEvent): FormFailEvent {
+  switch (event) {
+    case "waitlist_submit_failed":
+    case "contact_submit_failed":
+      return event;
+    default: {
+      const _exhaustive: never = event;
+      return _exhaustive;
+    }
+  }
+}
+
 function pushFailedEvent(
   client: WaitlistFaroClient,
+  event: FormFailEvent,
   kind: WaitlistFailKind,
   page: string,
   status: number,
 ): void {
   client.api.pushEvent(
-    WAITLIST_SUBMIT_FAILED_EVENT,
+    formFailEventName(event),
     {
       kind,
       page,
@@ -242,7 +259,8 @@ function pushFailedEvent(
   );
 }
 
-export function reportWaitlistSubmitFailed(
+export function reportFormSubmitFailed(
+  event: FormFailEvent,
   kind: WaitlistFailKind,
   page: string,
   status: number,
@@ -251,24 +269,32 @@ export function reportWaitlistSubmitFailed(
     if (testHooks?.initializeFaro) {
       const client = getWaitlistFaroSync();
       if (!client) return;
-      pushFailedEvent(client, kind, page, status);
+      pushFailedEvent(client, event, kind, page, status);
       return;
     }
     if (faroClient) {
-      pushFailedEvent(faroClient, kind, page, status);
+      pushFailedEvent(faroClient, event, kind, page, status);
       return;
     }
     void getWaitlistFaroAsync().then((client) => {
       try {
         if (!client) return;
-        pushFailedEvent(client, kind, page, status);
+        pushFailedEvent(client, event, kind, page, status);
       } catch {
-        // Faro must never break waitlist submit.
+        // Faro must never break form submit.
       }
     });
   } catch {
-    // Faro must never break waitlist submit.
+    // Faro must never break form submit.
   }
+}
+
+export function reportWaitlistSubmitFailed(
+  kind: WaitlistFailKind,
+  page: string,
+  status: number,
+): void {
+  reportFormSubmitFailed(WAITLIST_SUBMIT_FAILED_EVENT, kind, page, status);
 }
 
 export async function flushWaitlistFaroForTests(): Promise<void> {

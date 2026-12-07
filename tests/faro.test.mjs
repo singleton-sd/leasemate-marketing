@@ -279,8 +279,11 @@ test("blocked Turnstile submit reports turnstile once; widget load errors do not
   assert.equal(countCalls(turnstileBlock, "reportWaitlistSubmitFailed"), 1);
   assert.match(turnstileBlock, /return;/);
 
-  assert.doesNotMatch(widget, /reportWaitlistSubmitFailed/);
-  assert.doesNotMatch(widget, /waitlist_submit_failed/);
+  assert.doesNotMatch(
+    widget,
+    /reportWaitlistSubmitFailed|reportFormSubmitFailed/,
+  );
+  assert.doesNotMatch(widget, /waitlist_submit_failed|contact_submit_failed/);
   assert.doesNotMatch(widget, /from ["'].*lib\/faro["']/);
 });
 
@@ -308,11 +311,7 @@ test("client-side field validation and submissionId rotation do not report Faro"
   assert.doesNotMatch(rotatedBlock, /submitLeadRequest/);
 });
 
-test("contact form and success analytics stay off the Faro path", async () => {
-  const contact = await readFile(
-    new URL("src/components/ContactFormIsland.tsx", root),
-    "utf8",
-  );
+test("success analytics stay off the Faro path", async () => {
   const signup = await readFile(
     new URL("src/lib/waitlist-signup-event.ts", root),
     "utf8",
@@ -322,11 +321,131 @@ test("contact form and success analytics stay off the Faro path", async () => {
     "utf8",
   );
 
-  assert.doesNotMatch(contact, /from ["'].*lib\/faro["']/);
-  assert.doesNotMatch(contact, /reportWaitlistSubmitFailed/);
-  assert.doesNotMatch(contact, /waitlist_submit_failed/);
-  assert.doesNotMatch(signup, /faro|waitlist_submit_failed/);
-  assert.doesNotMatch(umami, /faro|waitlist_submit_failed/);
+  assert.doesNotMatch(
+    signup,
+    /faro|waitlist_submit_failed|contact_submit_failed/,
+  );
+  assert.doesNotMatch(
+    umami,
+    /faro|waitlist_submit_failed|contact_submit_failed/,
+  );
+});
+
+test("contact island reports one contact_submit_failed on failed POST", async () => {
+  const island = await readFile(
+    new URL("src/components/ContactFormIsland.tsx", root),
+    "utf8",
+  );
+  const onValid = onValidSubmitSource(island);
+
+  assert.match(island, /from ["']\.\.\/lib\/faro["']/);
+  assert.match(island, /\bmapFailKind\b/);
+  assert.match(island, /\breportFormSubmitFailed\b/);
+  assert.match(island, /\bCONTACT_FARO_PAGE\b|["']leasemate-contact["']/);
+  assert.match(
+    island,
+    /CONTACT_SUBMIT_FAILED_EVENT|["']contact_submit_failed["']/,
+  );
+  assert.doesNotMatch(island, /reportWaitlistSubmitFailed/);
+  assert.doesNotMatch(island, /waitlist_submit_failed/);
+  assert.equal(countCalls(island, "reportFormSubmitFailed"), 1);
+  assert.equal(countCalls(onValid, "reportFormSubmitFailed"), 1);
+
+  const successBlock = islandSuccessBlock(onValid);
+  assert.equal(countCalls(successBlock, "reportFormSubmitFailed"), 0);
+  assert.doesNotMatch(successBlock, /contact_submit_failed/);
+
+  const afterSuccess = onValid.slice(
+    onValid.indexOf(successBlock) + successBlock.length,
+  );
+  assert.equal(countCalls(afterSuccess, "reportFormSubmitFailed"), 1);
+  assert.match(
+    afterSuccess,
+    /reportFormSubmitFailed\(\s*(?:CONTACT_SUBMIT_FAILED_EVENT|["']contact_submit_failed["'])\s*,\s*mapFailKind\(result\),\s*(?:CONTACT_FARO_PAGE|["']leasemate-contact["'])\s*,\s*result\.status,?\s*\)/,
+  );
+  assert.doesNotMatch(
+    afterSuccess,
+    /values\.(message|email|name|phone|company)/,
+  );
+});
+
+test("contact opening-soon panel emits no Faro events", async () => {
+  const form = await readFile(
+    new URL("src/components/ContactForm.astro", root),
+    "utf8",
+  );
+  const openingSoon = form.slice(
+    form.indexOf("data-contact-opening-soon"),
+    form.lastIndexOf("</div>"),
+  );
+
+  assert.match(form, /isLeadIntakeEnabled/);
+  assert.match(form, /data-contact-opening-soon/);
+  assert.match(form, /leadIntakeOn \? \(/);
+  assert.doesNotMatch(form, /from ["'].*lib\/faro["']/);
+  assert.doesNotMatch(
+    form,
+    /reportFormSubmitFailed|reportWaitlistSubmitFailed/,
+  );
+  assert.doesNotMatch(form, /contact_submit_failed|waitlist_submit_failed/);
+  assert.match(openingSoon, /data-contact-opening-soon/);
+  assert.doesNotMatch(openingSoon, /faro|reportFormSubmitFailed/);
+});
+
+test("contact client-side validation and submissionId rotation do not report Faro", async () => {
+  const island = await readFile(
+    new URL("src/components/ContactFormIsland.tsx", root),
+    "utf8",
+  );
+  const onInvalid = island.slice(
+    island.indexOf("function onInvalid"),
+    island.indexOf("async function onValidSubmit"),
+  );
+  assert.match(onInvalid, /function onInvalid/);
+  assert.doesNotMatch(onInvalid, /reportFormSubmitFailed/);
+  assert.doesNotMatch(onInvalid, /submitLeadRequest/);
+
+  const onValid = onValidSubmitSource(island);
+  const rotatedBlock = onValid.slice(
+    onValid.indexOf("if (next.rotated)"),
+    onValid.indexOf("const payload ="),
+  );
+  assert.match(rotatedBlock, /if \(next\.rotated\)/);
+  assert.match(rotatedBlock, /return;/);
+  assert.doesNotMatch(rotatedBlock, /reportFormSubmitFailed/);
+  assert.doesNotMatch(rotatedBlock, /submitLeadRequest/);
+
+  const turnstileBlock = onValid.slice(
+    onValid.indexOf("if (!turnstileToken)"),
+    onValid.indexOf('dispatch({ type: "submit" })'),
+  );
+  assert.match(turnstileBlock, /Please complete the verification check/);
+  assert.equal(countCalls(turnstileBlock, "reportFormSubmitFailed"), 0);
+});
+
+test("contact_submit_failed payload is kind/page/status only and omits message", async () => {
+  const faro = await loadFaro();
+  const { events } = createFaroHarness(faro);
+  const secretMessage = "Secret lease question about 12 Main St";
+
+  faro.reportFormSubmitFailed(
+    "contact_submit_failed",
+    "validation",
+    "leasemate-contact",
+    400,
+  );
+
+  assert.equal(events.length, 1);
+  assert.equal(events[0].name, "contact_submit_failed");
+  assert.equal(events[0].attributes.kind, "validation");
+  assert.equal(events[0].attributes.page, "leasemate-contact");
+  assert.equal(events[0].attributes.status, "400");
+  assertPayloadShape(events[0].attributes);
+  assertSkipDedupe(events[0]);
+  assert.doesNotMatch(JSON.stringify(events[0]), new RegExp(secretMessage));
+  assert.doesNotMatch(JSON.stringify(events[0].attributes), /message/i);
+  assert.notEqual(events[0].attributes.page, "test");
+  faro.setWaitlistFaroTestHooks();
 });
 
 test("faro module keeps auto-instrumentation off and never uses page test", async () => {
@@ -340,6 +459,10 @@ test("faro module keeps auto-instrumentation off and never uses page test", asyn
   );
   assert.match(source, /SessionInstrumentation/);
   assert.match(source, /waitlist_submit_failed/);
+  assert.match(source, /contact_submit_failed/);
+  assert.match(source, /FormFailEvent/);
+  assert.match(source, /reportFormSubmitFailed/);
+  assert.match(source, /leasemate-contact/);
   assert.match(source, /persistent:\s*false/);
   assert.match(source, /samplingRate:\s*1/);
   assert.match(source, /singletonsd-marketing-waitlist/);
@@ -594,6 +717,66 @@ test("failed submit wire payload page URL has no query, hash, or email", async (
   faro.setWaitlistFaroTestHooks();
 });
 
+test("contact failed submit wire payload page URL has no query, hash, email, or message", async () => {
+  const faro = await loadFaro();
+  const items = [];
+  const inits = [];
+  const secretMessage = "Secret lease question about 12 Main St";
+  const dirtyContactUrl =
+    "https://leasemate.test/contact/?name=Ada&email=victim%40example.com&message=Secret%20lease%20question%20about%2012%20Main%20St#frag";
+
+  class SessionInstrumentation {
+    name = "session";
+  }
+
+  faro.setWaitlistFaroTestHooks({
+    collectorUrl: FAKE_COLLECTOR_URL,
+    environment: "dev",
+    SessionInstrumentation,
+    initializeFaro(config) {
+      inits.push(config);
+      return {
+        api: {
+          pushEvent(name, attributes, domain, options) {
+            const item = {
+              type: "event",
+              payload: { name, attributes, domain },
+              meta: {
+                page: { url: dirtyContactUrl },
+                browser: { userAgent: "test-agent" },
+                session: { id: "sess-1" },
+              },
+              options,
+            };
+            const sent = config.beforeSend
+              ? config.beforeSend(structuredClone(item))
+              : item;
+            items.push(sent);
+          },
+        },
+      };
+    },
+  });
+
+  faro.reportFormSubmitFailed(
+    "contact_submit_failed",
+    "server",
+    "leasemate-contact",
+    500,
+  );
+
+  assert.equal(inits.length, 1);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].meta.page.url, "https://leasemate.test/contact/");
+  assertWireUrlHasNoQueryHashOrEmail(items[0]);
+  assert.equal(items[0].payload.name, "contact_submit_failed");
+  assert.equal(items[0].payload.attributes.page, "leasemate-contact");
+  assertPayloadShape(items[0].payload.attributes);
+  assert.doesNotMatch(JSON.stringify(items[0]), new RegExp(secretMessage));
+  assert.doesNotMatch(JSON.stringify(items[0].payload.attributes), /message/i);
+  faro.setWaitlistFaroTestHooks();
+});
+
 test("initializeFaro config is session-only, non-persistent, sampled in, and not production", async () => {
   const faro = await loadFaro();
   const { events, inits, SessionInstrumentation } = createFaroHarness(faro);
@@ -663,6 +846,14 @@ test("missing collector URL or initializeFaro throw never break the submit path"
   });
   assert.doesNotThrow(() => {
     faro.reportWaitlistSubmitFailed("validation", FAKE_PAGE, 400);
+  });
+  assert.doesNotThrow(() => {
+    faro.reportFormSubmitFailed(
+      "contact_submit_failed",
+      "validation",
+      "leasemate-contact",
+      400,
+    );
   });
   assert.equal(events.length, 0);
   faro.setWaitlistFaroTestHooks();
