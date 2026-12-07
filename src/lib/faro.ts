@@ -1,0 +1,230 @@
+/**
+ * Minimal Grafana Faro client for waitlist submit failures (ADR-024).
+ * The collector URL identifies the public Faro app and is not a secret.
+ */
+
+import type { BrowserConfig, Instrumentation } from "@grafana/faro-web-sdk";
+
+export const WAITLIST_SUBMIT_FAILED_EVENT = "waitlist_submit_failed" as const;
+export const WAITLIST_FARO_PAGE = "leasemate-waitlist" as const;
+export const WAITLIST_FARO_APP_NAME = "singletonsd-marketing-waitlist" as const;
+
+export const DEFAULT_FARO_COLLECTOR_URL =
+  "https://faro-collector-prod-au-southeast-1.grafana.net/collect/13ce93700c0f307fc898502f318bb2d3";
+
+export type WaitlistFailKind =
+  "network" | "rate_limit" | "validation" | "server" | "turnstile";
+
+export type FaroAppEnvironment = "production" | "preview" | "dev";
+
+type WaitlistFaroPushEvent = (
+  name: string,
+  attributes?: Record<string, string>,
+) => void;
+
+type WaitlistFaroClient = {
+  api: {
+    pushEvent: WaitlistFaroPushEvent;
+  };
+};
+
+type SessionInstrumentationCtor = new () => Instrumentation | object;
+
+type WaitlistFaroInitConfig = {
+  url: string;
+  app: {
+    name: string;
+    environment: FaroAppEnvironment;
+  };
+  instrumentations: Instrumentation[];
+  sessionTracking: {
+    enabled: true;
+    persistent: false;
+    samplingRate: 1;
+  };
+};
+
+export type WaitlistFaroTestHooks = {
+  collectorUrl?: string;
+  appName?: string;
+  environment?: FaroAppEnvironment;
+  initializeFaro?: (config: WaitlistFaroInitConfig) => WaitlistFaroClient;
+  SessionInstrumentation?: SessionInstrumentationCtor;
+};
+
+const FARO_SESSION_TRACKING = {
+  enabled: true,
+  persistent: false,
+  samplingRate: 1,
+} as const;
+
+let testHooks: WaitlistFaroTestHooks | undefined;
+let faroClient: WaitlistFaroClient | null | undefined;
+let faroPending: Promise<WaitlistFaroClient | null> | undefined;
+
+function readPublicEnv(
+  key: "PUBLIC_FARO_COLLECTOR_URL" | "PUBLIC_FARO_APP_NAME",
+): string {
+  try {
+    const env = import.meta.env as ImportMetaEnv | undefined;
+    const value = env?.[key];
+    return typeof value === "string" ? value.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+function resolveCollectorUrl(): string {
+  if (testHooks && Object.hasOwn(testHooks, "collectorUrl")) {
+    return (testHooks.collectorUrl ?? "").trim();
+  }
+  const fromEnv = readPublicEnv("PUBLIC_FARO_COLLECTOR_URL");
+  if (fromEnv) return fromEnv;
+  return DEFAULT_FARO_COLLECTOR_URL;
+}
+
+function resolveAppName(): string {
+  if (testHooks?.appName) return testHooks.appName;
+  const fromEnv = readPublicEnv("PUBLIC_FARO_APP_NAME");
+  if (fromEnv) return fromEnv;
+  return WAITLIST_FARO_APP_NAME;
+}
+
+export function resolveFaroAppEnvironment(): FaroAppEnvironment {
+  if (testHooks?.environment) return testHooks.environment;
+  try {
+    const env = import.meta.env as
+      | (ImportMetaEnv & {
+          PROD?: boolean;
+          DEV?: boolean;
+          BASE_URL?: string;
+        })
+      | undefined;
+    if (!env) return "dev";
+    if (env.DEV) return "dev";
+    if (env.PROD) {
+      return (env.BASE_URL || "/") === "/" ? "production" : "preview";
+    }
+    return "dev";
+  } catch {
+    return "dev";
+  }
+}
+
+export function mapFailKind(result: {
+  status: number;
+  code?: string;
+}): WaitlistFailKind {
+  if (result.status === 0) return "network";
+  if (result.status === 429) return "rate_limit";
+  if (result.status === 400 || result.status === 413) return "validation";
+  if (result.status === 403 && result.code === "turnstile_failed") {
+    return "turnstile";
+  }
+  return "server";
+}
+
+export function setWaitlistFaroTestHooks(hooks?: WaitlistFaroTestHooks): void {
+  testHooks = hooks;
+  faroClient = undefined;
+  faroPending = undefined;
+}
+
+function createWaitlistFaro(
+  initialize: (config: WaitlistFaroInitConfig) => WaitlistFaroClient,
+  SessionCtor: SessionInstrumentationCtor,
+): WaitlistFaroClient | null {
+  const url = resolveCollectorUrl();
+  if (!url) return null;
+
+  const config: WaitlistFaroInitConfig = {
+    url,
+    app: {
+      name: resolveAppName(),
+      environment: resolveFaroAppEnvironment(),
+    },
+    instrumentations: [new SessionCtor() as Instrumentation],
+    sessionTracking: FARO_SESSION_TRACKING,
+  };
+  return initialize(config);
+}
+
+function getWaitlistFaroSync(): WaitlistFaroClient | null {
+  if (faroClient !== undefined) return faroClient;
+  const initialize = testHooks?.initializeFaro;
+  if (!initialize) {
+    faroClient = null;
+    return null;
+  }
+  try {
+    const SessionCtor = testHooks?.SessionInstrumentation ?? class {};
+    faroClient = createWaitlistFaro(initialize, SessionCtor);
+  } catch {
+    faroClient = null;
+  }
+  return faroClient;
+}
+
+async function getWaitlistFaroAsync(): Promise<WaitlistFaroClient | null> {
+  if (faroClient !== undefined) return faroClient;
+  if (faroPending) return faroPending;
+
+  faroPending = (async () => {
+    if (typeof globalThis.window === "undefined") return null;
+    const url = resolveCollectorUrl();
+    if (!url) return null;
+    // Dynamic import keeps @grafana/faro-web-sdk off the waitlist island
+    // until a failed submit so the page gzip delta stays under 20 KB (ADR-024).
+    const sdk = await import("@grafana/faro-web-sdk");
+    return createWaitlistFaro(
+      (config) => sdk.initializeFaro(config as BrowserConfig),
+      sdk.SessionInstrumentation,
+    );
+  })()
+    .catch(() => null)
+    .then((client) => {
+      faroClient = client;
+      faroPending = undefined;
+      return client;
+    });
+
+  return faroPending;
+}
+
+function pushFailedEvent(
+  client: WaitlistFaroClient,
+  kind: WaitlistFailKind,
+  page: string,
+  status: number,
+): void {
+  client.api.pushEvent(WAITLIST_SUBMIT_FAILED_EVENT, {
+    kind,
+    page,
+    status: String(status),
+  });
+}
+
+export function reportWaitlistSubmitFailed(
+  kind: WaitlistFailKind,
+  page: string,
+  status: number,
+): void {
+  try {
+    if (testHooks?.initializeFaro || faroClient !== undefined) {
+      const client = getWaitlistFaroSync();
+      if (!client) return;
+      pushFailedEvent(client, kind, page, status);
+      return;
+    }
+    void getWaitlistFaroAsync().then((client) => {
+      try {
+        if (!client) return;
+        pushFailedEvent(client, kind, page, status);
+      } catch {
+        // Faro must never break waitlist submit.
+      }
+    });
+  } catch {
+    // Faro must never break waitlist submit.
+  }
+}

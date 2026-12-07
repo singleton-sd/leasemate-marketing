@@ -22,6 +22,11 @@ import {
   type WaitlistFormDefaultValues,
   type WaitlistFormValues,
 } from "../lib/waitlist-form-schema";
+import {
+  WAITLIST_FARO_PAGE,
+  mapFailKind,
+  reportWaitlistSubmitFailed,
+} from "../lib/faro";
 import { trackWaitlistSignupIfOk } from "../lib/waitlist-signup-event";
 import {
   Field,
@@ -154,6 +159,7 @@ export default function WaitlistFormIsland({
     }
 
     if (!turnstileToken) {
+      reportWaitlistSubmitFailed("turnstile", WAITLIST_FARO_PAGE, 0);
       dispatch({
         type: "error",
         message: "Please complete the verification check.",
@@ -220,6 +226,11 @@ export default function WaitlistFormIsland({
     }
 
     const disposition = leadRetryDisposition(result);
+    reportWaitlistSubmitFailed(
+      mapFailKind(result),
+      WAITLIST_FARO_PAGE,
+      result.status,
+    );
     if (disposition.rotateSubmissionId) {
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
