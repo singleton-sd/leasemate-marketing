@@ -2,6 +2,10 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type FieldErrors } from "react-hook-form";
 import {
+  mapStatusToKind,
+  reportFormSubmitFailed,
+} from "@singleton-sd/analytics-kit";
+import {
   CONTACT_ROLE_OPTIONS,
   SAFE_COMPANY_MAX,
   SAFE_EMAIL_MAX,
@@ -26,12 +30,7 @@ import {
   submissionIdForAttempt,
   submitLeadRequest,
 } from "../lib/lead-intake";
-import {
-  CONTACT_FARO_PAGE,
-  CONTACT_SUBMIT_FAILED_EVENT,
-  mapFailKind,
-  reportFormSubmitFailed,
-} from "../lib/faro";
+import { CONTACT_FARO_PAGE } from "../lib/faro-config";
 import { useZodFormQuerySync } from "../hooks/useZodFormQuerySync";
 import {
   Field,
@@ -264,12 +263,11 @@ export default function ContactFormIsland({
     }
 
     const disposition = leadRetryDisposition(result);
-    reportFormSubmitFailed(
-      CONTACT_SUBMIT_FAILED_EVENT,
-      mapFailKind(result),
-      CONTACT_FARO_PAGE,
-      result.status,
-    );
+    reportFormSubmitFailed("contact", {
+      kind: mapStatusToKind(result.status, result.code),
+      page: CONTACT_FARO_PAGE,
+      status: result.status,
+    });
     if (disposition.rotateSubmissionId) {
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;

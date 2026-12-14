@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
 
 const {
+  FETCH_TIMEOUT_MS,
   LEAD_BODY_MAX_BYTES,
   LEAD_CONSENT_TEXT_VERSION,
   LEAD_INTAKE_URL,
@@ -330,6 +332,48 @@ test("submitLeadRequest treats function_disabled as unavailable", async () => {
   assert.equal(result.ok, false);
   if (!result.ok) {
     assert.equal(result.kind, "unavailable");
+    assert.match(result.message, /temporarily unavailable/i);
+  }
+});
+
+test("submitLeadRequest times out with AbortSignal.timeout and TimeoutError", async () => {
+  const source = await readFile(
+    new URL("src/lib/lead-intake.ts", root),
+    "utf8",
+  );
+  assert.match(source, /AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
+  assert.doesNotMatch(source, /controller\.abort\(/);
+  assert.equal(FETCH_TIMEOUT_MS, 15_000);
+
+  const result = await submitLeadRequest(
+    buildLeadRequest(contactInput()),
+    async (_url, init) => {
+      assert.equal(init.signal instanceof AbortSignal, true);
+      throw new DOMException(
+        "The operation was aborted due to timeout",
+        "TimeoutError",
+      );
+    },
+  );
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 0);
+    assert.equal(result.code, "timeout");
+    assert.match(result.message, /temporarily unavailable/i);
+  }
+});
+
+test("submitLeadRequest still treats AbortError as a timeout", async () => {
+  const result = await submitLeadRequest(
+    buildLeadRequest(contactInput()),
+    async () => {
+      throw new DOMException("The operation was aborted", "AbortError");
+    },
+  );
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 0);
+    assert.equal(result.code, "timeout");
     assert.match(result.message, /temporarily unavailable/i);
   }
 });

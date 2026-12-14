@@ -8,9 +8,9 @@ interface ImportMetaEnv {
   readonly PUBLIC_CHATWOOT_BASE_URL?: string;
   readonly PUBLIC_UMAMI_WEBSITE_ID?: string;
   readonly PUBLIC_WAITLIST_CLOSING_DATE_ANNOUNCEMENT?: string;
-  /** Public Faro collector URL (not a secret). Empty uses the baked-in default. */
+  /** Public Faro collector URL (not a secret). Empty uses the adapter default. */
   readonly PUBLIC_FARO_COLLECTOR_URL?: string;
-  /** Public Faro app name override (not a secret). Empty uses the waitlist app name. */
+  /** Public Faro app name override (not a secret). Empty uses the adapter default. */
   readonly PUBLIC_FARO_APP_NAME?: string;
 }
 

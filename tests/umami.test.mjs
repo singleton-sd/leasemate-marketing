@@ -83,16 +83,12 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
   assert.doesNotMatch(widget, /ssd:attribution/);
   assert.match(envExample, /PUBLIC_UMAMI_WEBSITE_ID=/);
   assert.match(envTypes, /PUBLIC_UMAMI_WEBSITE_ID/);
-  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.2\.3"/);
-  assert.doesNotMatch(
-    pkg,
-    /"@singleton-sd\/analytics-kit":\s*"npmjs:[^"]*[~^<>]/,
-  );
+  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:\^0\.3\.0"/);
   const workspace = await readFile(
     new URL("pnpm-workspace.yaml", root),
     "utf8",
   );
-  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.2\.3"/);
+  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.3\.0"/);
   assert.match(
     pkg,
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
@@ -239,7 +235,11 @@ test("lead intake and attribution stay independent of analytics init", async () 
   assert.match(waitlist, /\bget\b/);
   assert.match(waitlist, /trackWaitlistSignupIfOk\(/);
   assert.match(waitlist, /\btrackEvent\b/);
-  assert.doesNotMatch(contact, /@singleton-sd\/analytics-kit/);
+  assert.match(contact, /from ["']@singleton-sd\/analytics-kit["']/);
+  assert.match(contact, /\breportFormSubmitFailed\b/);
+  assert.doesNotMatch(contact, /initAnalytics\(/);
+  assert.doesNotMatch(contact, /trackEvent\(/);
+  assert.doesNotMatch(contact, /capture\(/);
   assert.doesNotMatch(leadIntake, /utmSource|ssd:attribution/);
   assert.doesNotMatch(widget, /localStorage/);
   assert.doesNotMatch(widget, /capture\(|get\(|submitLead\(/);
