@@ -539,7 +539,12 @@ test("adapter and library keep auto-instrumentation off and never use page test"
   assert.match(faro, /reportFormSubmitFailed/);
   assert.doesNotMatch(faro, /["']waitlist_failed["']/);
 
-  assert.match(leadIntake, /AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
+  assert.match(leadIntake, /typeof AbortSignal\.timeout === ["']function["']/);
+  assert.match(leadIntake, /AbortSignal\.timeout\(/);
+  assert.match(
+    leadIntake,
+    /controller\.abort\(new DOMException\(["']Timeout["'],\s*["']TimeoutError["']\)\)/,
+  );
   assert.doesNotMatch(leadIntake, /fetchWithFailureReporting/);
 });
 

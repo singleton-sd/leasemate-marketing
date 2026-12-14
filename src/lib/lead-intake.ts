@@ -318,6 +318,30 @@ function isLeadTimeoutError(err: unknown): boolean {
   return false;
 }
 
+function leadTimeoutSignal(ms: number): {
+  signal: AbortSignal;
+  clear: () => void;
+} {
+  if (typeof AbortSignal.timeout === "function") {
+    return {
+      signal: AbortSignal.timeout(ms),
+      clear() {},
+    };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort(new DOMException("Timeout", "TimeoutError"));
+  }, ms);
+
+  return {
+    signal: controller.signal,
+    clear() {
+      clearTimeout(timeoutId);
+    },
+  };
+}
+
 export function mapLeadHttpError(
   status: number,
   data: unknown,
@@ -407,6 +431,7 @@ export async function submitLeadRequest(
     );
   }
 
+  const timeout = leadTimeoutSignal(FETCH_TIMEOUT_MS);
   try {
     const response = await fetchImpl(LEAD_INTAKE_URL, {
       method: "POST",
@@ -415,7 +440,7 @@ export async function submitLeadRequest(
         Accept: "application/json",
       },
       credentials: "omit",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal: timeout.signal,
       body: JSON.stringify(body),
     });
 
@@ -454,5 +479,7 @@ export async function submitLeadRequest(
       0,
       timedOut ? "timeout" : "network",
     );
+  } finally {
+    timeout.clear();
   }
 }

@@ -341,14 +341,19 @@ test("submitLeadRequest times out with AbortSignal.timeout and TimeoutError", as
     new URL("src/lib/lead-intake.ts", root),
     "utf8",
   );
-  assert.match(source, /AbortSignal\.timeout\(FETCH_TIMEOUT_MS\)/);
-  assert.doesNotMatch(source, /controller\.abort\(/);
+  assert.match(source, /typeof AbortSignal\.timeout === ["']function["']/);
+  assert.match(source, /AbortSignal\.timeout\(/);
+  assert.match(
+    source,
+    /controller\.abort\(new DOMException\(["']Timeout["'],\s*["']TimeoutError["']\)\)/,
+  );
   assert.equal(FETCH_TIMEOUT_MS, 15_000);
 
   const result = await submitLeadRequest(
     buildLeadRequest(contactInput()),
     async (_url, init) => {
       assert.equal(init.signal instanceof AbortSignal, true);
+      assert.notEqual(init.signal, null);
       throw new DOMException(
         "The operation was aborted due to timeout",
         "TimeoutError",
@@ -375,5 +380,94 @@ test("submitLeadRequest still treats AbortError as a timeout", async () => {
     assert.equal(result.status, 0);
     assert.equal(result.code, "timeout");
     assert.match(result.message, /temporarily unavailable/i);
+  }
+});
+
+test("submitLeadRequest still treats TimeoutError on error.cause as a timeout", async () => {
+  const result = await submitLeadRequest(
+    buildLeadRequest(contactInput()),
+    async () => {
+      throw new Error("fetch failed", {
+        cause: new DOMException("Timeout", "TimeoutError"),
+      });
+    },
+  );
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 0);
+    assert.equal(result.code, "timeout");
+    assert.match(result.message, /temporarily unavailable/i);
+  }
+});
+
+test("submitLeadRequest falls back when AbortSignal.timeout is missing", async () => {
+  const originalTimeout = AbortSignal.timeout;
+  const originalSetTimeout = globalThis.setTimeout;
+  let fetchCalls = 0;
+
+  Object.defineProperty(AbortSignal, "timeout", {
+    configurable: true,
+    writable: true,
+    value: undefined,
+  });
+  assert.notEqual(typeof AbortSignal.timeout, "function");
+
+  globalThis.setTimeout = (handler, _ms, ...args) =>
+    originalSetTimeout(handler, 0, ...args);
+
+  try {
+    const success = await submitLeadRequest(
+      buildLeadRequest(contactInput()),
+      async (_url, init) => {
+        fetchCalls += 1;
+        assert.equal(init.signal instanceof AbortSignal, true);
+        assert.notEqual(init.signal, null);
+        return new Response(JSON.stringify({ id: SUBMISSION_ID }), {
+          status: 202,
+          headers: { "Content-Type": "application/json" },
+        });
+      },
+    );
+    assert.equal(fetchCalls, 1);
+    assert.equal(success.ok, true);
+    if (success.ok) assert.equal(success.id, SUBMISSION_ID);
+
+    const hang = await submitLeadRequest(
+      buildLeadRequest(contactInput()),
+      async (_url, init) => {
+        fetchCalls += 1;
+        assert.equal(init.signal instanceof AbortSignal, true);
+        assert.notEqual(init.signal, null);
+        return new Promise((_, reject) => {
+          const onAbort = () => {
+            const reason = init.signal.reason;
+            reject(
+              reason instanceof Error
+                ? reason
+                : new DOMException("Timeout", "TimeoutError"),
+            );
+          };
+          if (init.signal.aborted) {
+            onAbort();
+            return;
+          }
+          init.signal.addEventListener("abort", onAbort, { once: true });
+        });
+      },
+    );
+    assert.equal(fetchCalls, 2);
+    assert.equal(hang.ok, false);
+    if (!hang.ok) {
+      assert.equal(hang.status, 0);
+      assert.equal(hang.code, "timeout");
+      assert.match(hang.message, /temporarily unavailable/i);
+    }
+  } finally {
+    Object.defineProperty(AbortSignal, "timeout", {
+      configurable: true,
+      writable: true,
+      value: originalTimeout,
+    });
+    globalThis.setTimeout = originalSetTimeout;
   }
 });
