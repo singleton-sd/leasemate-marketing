@@ -1,0 +1,1 @@
+import{t as e}from"./init.gPnMlSxZ.js";e({websiteId:``,domains:`leasemate.singletonsd.com`});
