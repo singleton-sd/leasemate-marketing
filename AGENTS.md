@@ -15,6 +15,27 @@ key is public config and may be committed as an Actions variable name only.
 - Do not copy `scripts/resolve-postkit-api-base-url.sh` or other PostKit
   leftovers from InkAds.
 
+## Visual review gate
+
+`visual-review` in `preview.yml` compares PR screenshots with the PR base and
+fails on changed or new routes until a reviewer adds the `visual-accepted`
+label.
+
+An agent may add `visual-accepted` itself only when the PR touches **no site
+source** (CI or docs only). It first comments on the PR with the changed paths
+and the evidence (the gate's flagged routes, and that site source is identical
+to the PR base). Decision: Pato, decision card, 20 Dec 2026, ~11:45 AM AEDT.
+
+Site source is any change under:
+
+- `src/`, `public/`, `scripts/`
+- `astro.config.mjs`, `tsconfig.json`, any Tailwind or PostCSS config
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`
+- the visual gate itself: `tests/visual.mjs`, `tests/visual-gate.mjs`,
+  `tests/visual-report-html.mjs`, `tests/visual-status.mjs`
+
+If any of these change, a person reviews the visual report and adds the label.
+
 ## Copy
 
 Keep public copy conservative. Do not claim unvalidated scale, performance,
