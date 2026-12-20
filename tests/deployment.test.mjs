@@ -98,13 +98,22 @@ test("PR workflow publishes subpath previews and updates the PR body", async () 
   assert.match(workflow, /actions\/upload-artifact@[0-9a-f]{40} # v7\.0\.2/);
   assert.match(workflow, /actions\/github-script@[0-9a-f]{40} # v9\.0\.0/);
   assert.match(workflow, /rossjrw\/pr-preview-action@[0-9a-f]{40} # v1\.8\.2/);
+  // PR previews push with a job-scoped GITHUB_TOKEN: a pull_request run
+  // cannot use the main-only release App credential (singleton-sd/.github#110).
+  assert.doesNotMatch(workflow, /actions\/create-github-app-token/);
+  assert.doesNotMatch(workflow, /RELEASE_APP_PRIVATE_KEY/);
+  assert.match(workflow, /token:\s*\$\{\{\s*github\.token\s*\}\}/);
   assert.match(
-    workflow,
-    /actions\/create-github-app-token@[0-9a-f]{40} # v3\.4\.0/,
+    previewJob(workflow, "deploy-preview"),
+    /^ {4}permissions:\n {6}contents: write/m,
   );
   assert.match(
-    workflow,
-    /token:\s*\$\{\{\s*steps\.app-token\.outputs\.token\s*\}\}/,
+    previewJob(workflow, "cleanup-preview"),
+    /^ {4}permissions:\n {6}contents: write/m,
+  );
+  assert.doesNotMatch(
+    previewJob(workflow, "preview"),
+    /^ {6}contents:\s*write/m,
   );
   assert.match(workflow, /preview_base_path:\s*\/pr-preview\/pr-/);
   assert.match(workflow, /key_prefixes:\s*GHA_/);
@@ -210,6 +219,12 @@ test("visual screenshot helper is wired for hosted report and gate", async () =>
   assert.match(deployment, /visual-review/);
   assert.match(deployment, /each interaction state/);
 });
+
+function previewJob(yaml, name) {
+  const job = workflowJobs(yaml).find((candidate) => candidate.name === name);
+  assert.ok(job, `workflow must define a ${name} job`);
+  return job.body;
+}
 
 function workflowJobs(yaml) {
   const jobsSection = yaml
