@@ -27,11 +27,11 @@ Pull requests from forks are not given write access to publish.
 
 Build, tests, and visual capture run with `contents: read` and
 `persist-credentials: false`. A separate deploy job downloads the `dist`
-artifact, mints a short-lived **singleton-release** GitHub App token
-(`vars.RELEASE_APP_ID` and `secrets.RELEASE_APP_PRIVATE_KEY`, limited to this
-repository), and passes that token to the gh-pages push. There is no
-`GITHUB_TOKEN` fallback on the push path. Adding the App (or its secrets) to
-this repository is a Pato step.
+artifact and pushes it to gh-pages with a job-scoped `GITHUB_TOKEN`
+(`contents: write` on the deploy and cleanup preview jobs only). A
+pull_request run cannot use the main-only release App credential, so PR
+previews use this narrow exception (singleton-sd/.github#110). The deploy job
+runs no install or build steps on PR code.
 
 A label-triggered **`visual-review`** run still downloads the visual artifact
 for the current PR head and fails unless `manifest.headSha` matches that head.
@@ -55,9 +55,9 @@ GitHub Pages from the `gh-pages` branch runs Jekyll, which hides paths that
 start with `_` (including Astro's `/_astro/` assets). Production and preview
 builds include an empty `.nojekyll` so those files are served.
 
-Workflow `GITHUB_TOKEN` stays read-only. The singleton-release GitHub App
-needs to be installed on this repository (Pato) so Pages deploys can mint a
-write token.
+Workflow `GITHUB_TOKEN` defaults to read-only; only the PR preview deploy and
+cleanup jobs raise it to `contents: write`. Production Pages deploys mint the
+singleton-release GitHub App token.
 
 GitHub provisions the TLS certificate after DNS resolves. Enable **Enforce
 HTTPS** only after the certificate is available.

@@ -139,7 +139,7 @@ jobs:
       contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # gh-pages PR preview push with job-scoped GITHUB_TOKEN (.github#110)
       actions: read
       id-token: write
     steps:
@@ -168,15 +168,6 @@ jobs:
         with:
           name: preview-dist-with-visual
           path: dist
-      - name: Mint GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          owner: singleton-sd
-          repositories: leasemate-marketing
-          permission-contents: write
       # pr-preview-action is composite; wretry cannot wrap it. Retry push races
       # against production / other previews with a second attempt.
       - name: Deploy preview
@@ -184,7 +175,7 @@ jobs:
         continue-on-error: true
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ github.token }}
           source-dir: dist
           preview-branch: gh-pages
           pages-base-url: ${{ steps.pages_url.outputs.url }}
@@ -194,7 +185,7 @@ jobs:
         if: steps.preview.outcome == 'failure'
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ github.token }}
           source-dir: dist
           preview-branch: gh-pages
           pages-base-url: ${{ steps.pages_url.outputs.url }}
@@ -482,7 +473,7 @@ jobs:
       github.event.action == 'closed'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # gh-pages PR preview push with job-scoped GITHUB_TOKEN (.github#110)
       id-token: write
     steps:
       - name: Check out repository
@@ -503,21 +494,12 @@ jobs:
             url="https://leasemate.singletonsd.com"
           fi
           echo "url=${url}" >> "$GITHUB_OUTPUT"
-      - name: Mint GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          owner: singleton-sd
-          repositories: leasemate-marketing
-          permission-contents: write
       - name: Remove preview
         id: remove_preview
         continue-on-error: true
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ github.token }}
           source-dir: dist
           preview-branch: gh-pages
           pages-base-url: ${{ steps.pages_url.outputs.url }}
@@ -527,7 +509,7 @@ jobs:
         if: steps.remove_preview.outcome == 'failure'
         uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          token: ${{ github.token }}
           source-dir: dist
           preview-branch: gh-pages
           pages-base-url: ${{ steps.pages_url.outputs.url }}
