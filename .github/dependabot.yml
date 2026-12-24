@@ -16,6 +16,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new major can need steps that the pull request checks do not test, so
+    # it is moved by hand (engineering rules/ci.md).
+    ignore:
+      - dependency-name: "singleton-sd/*"
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns:
