@@ -298,6 +298,50 @@ function leadFailure(
   return { ok: false, kind, message, fields, status, code };
 }
 
+function errorName(err: unknown): string {
+  if (typeof err === "object" && err !== null && "name" in err) {
+    const name = (err as { name?: unknown }).name;
+    return typeof name === "string" ? name : "";
+  }
+  return "";
+}
+
+function isLeadTimeoutError(err: unknown): boolean {
+  const name = errorName(err);
+  if (name === "TimeoutError" || name === "AbortError") {
+    return true;
+  }
+  if (typeof err === "object" && err !== null && "cause" in err) {
+    const causeName = errorName((err as { cause?: unknown }).cause);
+    return causeName === "TimeoutError" || causeName === "AbortError";
+  }
+  return false;
+}
+
+function leadTimeoutSignal(ms: number): {
+  signal: AbortSignal;
+  clear: () => void;
+} {
+  if (typeof AbortSignal.timeout === "function") {
+    return {
+      signal: AbortSignal.timeout(ms),
+      clear() {},
+    };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort(new DOMException("Timeout", "TimeoutError"));
+  }, ms);
+
+  return {
+    signal: controller.signal,
+    clear() {
+      clearTimeout(timeoutId);
+    },
+  };
+}
+
 export function mapLeadHttpError(
   status: number,
   data: unknown,
@@ -387,9 +431,7 @@ export async function submitLeadRequest(
     );
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
+  const timeout = leadTimeoutSignal(FETCH_TIMEOUT_MS);
   try {
     const response = await fetchImpl(LEAD_INTAKE_URL, {
       method: "POST",
@@ -398,7 +440,7 @@ export async function submitLeadRequest(
         Accept: "application/json",
       },
       credentials: "omit",
-      signal: controller.signal,
+      signal: timeout.signal,
       body: JSON.stringify(body),
     });
 
@@ -427,7 +469,7 @@ export async function submitLeadRequest(
 
     return mapLeadHttpError(response.status, data);
   } catch (err) {
-    const timedOut = err instanceof DOMException && err.name === "AbortError";
+    const timedOut = isLeadTimeoutError(err);
     return leadFailure(
       "unavailable",
       timedOut
@@ -438,6 +480,6 @@ export async function submitLeadRequest(
       timedOut ? "timeout" : "network",
     );
   } finally {
-    clearTimeout(timeoutId);
+    timeout.clear();
   }
 }

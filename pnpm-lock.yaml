@@ -14,15 +14,12 @@ importers:
       '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.2.8
         version: 5.3.0
-      '@grafana/faro-web-sdk':
-        specifier: ^2.16.0
-        version: 2.16.0
       '@hookform/resolvers':
         specifier: ^5.9.1
         version: 5.9.2(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       '@singleton-sd/analytics-kit':
-        specifier: npmjs:0.2.3
-        version: npmjs:0.2.3
+        specifier: npmjs:^0.3.0
+        version: npmjs:0.3.0
       '@singleton-sd/tokens':
         specifier: 1.8.0
         version: 1.8.0
@@ -1002,8 +999,8 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@singleton-sd/analytics-kit@npmjs:0.2.3':
-    resolution: {integrity: sha512-uKkpPjT1F1D/9deU7ojvkfOQYrfYRhAMt13d6+i2miq1lUCb2E4oKf8/ayCmiTUwscO0dw+wi3C24l1VKnJ/Og==}
+  '@singleton-sd/analytics-kit@npmjs:0.3.0':
+    resolution: {integrity: sha512-L9hjH4VjJWJ3rOxBMihpO7PQiipgrsbddUw2eUcQmO3s8YGok049dXmNUwFJN9r0G+1rVW1ZAhK34NKr3Q83Gw==}
     engines: {node: '>=22.12.0'}
 
   '@singleton-sd/tokens@1.8.0':
@@ -3472,7 +3469,10 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@singleton-sd/analytics-kit@npmjs:0.2.3': {}
+  '@singleton-sd/analytics-kit@npmjs:0.3.0':
+    dependencies:
+      '@grafana/faro-core': 2.16.0
+      '@grafana/faro-web-sdk': 2.16.0
 
   '@singleton-sd/tokens@1.8.0': {}
 

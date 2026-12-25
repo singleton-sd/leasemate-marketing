@@ -347,10 +347,12 @@ test("waitlist island imports kit get/trackEvent and does not parse UTMs inline"
     new URL("src/lib/waitlist-signup-event.ts", root),
     "utf8",
   );
-  assert.match(
-    island,
-    /import \{[\s\n]*buildLeadRequest,[\s\n]*get,[\s\n]*trackEvent,?\s*\} from ["']@singleton-sd\/analytics-kit["']/,
-  );
+  assert.match(island, /from ["']@singleton-sd\/analytics-kit["']/);
+  assert.match(island, /\bbuildLeadRequest\b/);
+  assert.match(island, /\bget\b/);
+  assert.match(island, /\btrackEvent\b/);
+  assert.match(island, /\bmapStatusToKind\b/);
+  assert.match(island, /\breportFormSubmitFailed\b/);
   assert.match(
     island,
     /import \{ trackWaitlistSignupIfOk \} from ["']\.\.\/lib\/waitlist-signup-event["']/,
