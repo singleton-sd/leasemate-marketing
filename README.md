@@ -21,7 +21,7 @@ Run the full local quality gate with `pnpm verify`.
 - strict TypeScript
 - Tailwind CSS with a LeaseMate semantic token layer
 - Markdown content collections under `src/content/pages`
-- Decap CMS at `/admin/`
+- Sveltia CMS at `/admin/`
 - GitHub Pages at `leasemate.singletonsd.com`
 
 The shared `@singleton-sd/tokens` 1.8.0 package is installed from the

@@ -136,7 +136,7 @@ function collectHtmlRoutes(dir = distDir, prefix = "") {
     const full = path.join(dir, entry.name);
     const rel = path.posix.join(prefix, entry.name);
     if (entry.isDirectory()) {
-      // Skip Decap admin and the hosted visual report folder itself.
+      // Skip the CMS admin and the hosted visual report folder itself.
       if (entry.name === "admin" || entry.name === "visual") continue;
       routes.push(...collectHtmlRoutes(full, rel));
       continue;

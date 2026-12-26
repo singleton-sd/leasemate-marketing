@@ -2,17 +2,32 @@ backend:
   name: github
   repo: singleton-sd/leasemate-marketing
   branch: main
-  # Shared Decap OAuth on the Singleton SD API gateway; callback https://api.singletonsd.com/v1/cms-auth/callback
+  # Shared CMS login on the Singleton SD API gateway; callback https://api.singletonsd.com/v1/cms-auth/callback
   base_url: https://api.singletonsd.com
   auth_endpoint: v1/cms-auth/auth
 
-publish_mode: editorial_workflow
+# Saving a page opens a pull request. Some other actions still commit to main,
+# such as renaming a file or deleting a folder in the media library.
+publish_mode:
+  type: editorial_workflow
+  # Otherwise a draft without a required field fails the build.
+  allow_incomplete_drafts: false
 
 site_url: https://leasemate.singletonsd.com
 display_url: https://leasemate.singletonsd.com
 
 media_folder: public/uploads
 public_folder: /uploads
+# Without this, a file keeps a name such as "Photo #1.png", and "#" breaks its
+# address.
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
+
+# Without this, an empty optional field is saved as "", which fails the build.
+output:
+  omit_empty_optional_fields: true
 
 collections:
   - name: pages
