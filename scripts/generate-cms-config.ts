@@ -97,6 +97,7 @@ function serializePageFiles(): string {
       "          - label: Body",
       "            name: body",
       "            widget: markdown",
+      "            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.",
     ].join("\n");
   });
 

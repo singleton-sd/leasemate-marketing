@@ -92,6 +92,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Features
         file: src/content/pages/features.md
         name: features
@@ -133,6 +134,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Home
         file: src/content/pages/home.md
         name: home
@@ -164,6 +166,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Pricing
         file: src/content/pages/pricing.md
         name: pricing
@@ -207,6 +210,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Waitlist
         file: src/content/pages/waitlist.md
         name: waitlist
@@ -266,6 +270,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Privacy
         file: src/content/pages/privacy.md
         name: privacy
@@ -294,6 +299,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Terms
         file: src/content/pages/terms.md
         name: terms
@@ -322,6 +328,7 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
       - label: Waitlist Privacy Notice
         file: src/content/pages/waitlist-privacy.md
         name: waitlist-privacy
@@ -350,3 +357,4 @@ collections:
           - label: Body
             name: body
             widget: markdown
+            hint: Press Enter for a new paragraph. A line break with Shift+Enter does not show on the site.
