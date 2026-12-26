@@ -6,7 +6,7 @@ import test from "node:test";
 
 const root = new URL("../", import.meta.url);
 
-test("generated Decap config matches the committed file", async () => {
+test("generated CMS config matches the committed file", async () => {
   const configPath = new URL("public/admin/config.yml", root);
   const committed = await readFile(configPath, "utf8");
 
@@ -28,17 +28,20 @@ test("generated Decap config matches the committed file", async () => {
   assert.equal(generated, committed);
 });
 
-test("Decap CMS admin script is version-pinned with SRI", async () => {
+test("Sveltia CMS admin script is version-pinned with SRI", async () => {
   const html = await readFile(new URL("public/admin/index.html", root), "utf8");
-  assert.match(html, /unpkg\.com\/decap-cms@3\.15\.1\/dist\/decap-cms\.js/);
   assert.match(
     html,
-    /integrity="sha384-in6eHztHveqQ7uMZ1fDaKlDmacQLFuLH2wWrFTiymyuS8zQ5bixwL8U3AeRi8h\/L"/,
+    /unpkg\.com\/@sveltia\/cms@5\.23\.0\/dist\/sveltia-cms\.js/,
+  );
+  assert.match(
+    html,
+    /integrity="sha384-ThohpFBpEmrOG2gLSeeAkWxPu\+\/9ZeNPYpz1p5\/RTZgmOrfAbTf3YyvPuVbB1T9J"/,
   );
   assert.match(html, /crossorigin="anonymous"/);
 });
 
-test("Decap pages collection is generated per page file", async () => {
+test("CMS pages collection is generated per page file", async () => {
   const config = await readFile(
     new URL("public/admin/config.yml", root),
     "utf8",
@@ -52,6 +55,10 @@ test("Decap pages collection is generated per page file", async () => {
   assert.match(config, /file: src\/content\/pages\/privacy\.md/);
   assert.match(config, /file: src\/content\/pages\/terms\.md/);
   assert.match(config, /file: src\/content\/pages\/waitlist-privacy\.md/);
+  assert.match(config, /type: editorial_workflow/);
+  assert.match(config, /allow_incomplete_drafts: false/);
+  assert.match(config, /slugify_filename: true/);
+  assert.match(config, /omit_empty_optional_fields: true/);
   assert.match(config, /name: template/);
   assert.match(config, /widget: hidden/);
   assert.doesNotMatch(config, /poc-inkads-marketing/);
