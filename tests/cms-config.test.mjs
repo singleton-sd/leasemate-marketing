@@ -41,6 +41,23 @@ test("Sveltia CMS admin script is version-pinned with SRI", async () => {
   assert.match(html, /crossorigin="anonymous"/);
 });
 
+test("files that the CMS imports later are version-pinned with SRI", async () => {
+  const html = await readFile(new URL("public/admin/index.html", root), "utf8");
+  const cms = html.match(/src="(.+@sveltia\/cms@[\d.]+\/dist\/)/)[1];
+  const map = html.match(/<script type="importmap">([\s\S]+?)<\/script>/);
+  assert.ok(map.index < html.indexOf(`src="${cms}`), "the map comes first");
+  const { integrity } = JSON.parse(map[1]);
+  assert.ok(integrity[`${cms}chunks/workflow.js`]);
+  for (const [url, hash] of Object.entries(integrity)) {
+    assert.match(
+      url,
+      /^https:\/\/unpkg\.com\/(@[\w-]+\/)?[\w-]+@\d+\.\d+\.\d+\//,
+    );
+    assert.match(hash, /^sha384-[\w+/]{64}$/);
+    if (url.includes("@sveltia/cms@")) assert.ok(url.startsWith(cms), url);
+  }
+});
+
 test("CMS pages collection is generated per page file", async () => {
   const config = await readFile(
     new URL("public/admin/config.yml", root),
