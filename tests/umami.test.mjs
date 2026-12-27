@@ -83,16 +83,16 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
   assert.doesNotMatch(widget, /ssd:attribution/);
   assert.match(envExample, /PUBLIC_UMAMI_WEBSITE_ID=/);
   assert.match(envTypes, /PUBLIC_UMAMI_WEBSITE_ID/);
-  assert.match(pkg, /"@singleton-sd\/analytics-kit":\s*"npmjs:0\.2\.3"/);
-  assert.doesNotMatch(
-    pkg,
-    /"@singleton-sd\/analytics-kit":\s*"npmjs:[^"]*[~^<>]/,
+  // A plain exact version: Dependabot cannot read a registry name before it.
+  const kit = JSON.parse(pkg).dependencies["@singleton-sd/analytics-kit"];
+  assert.match(kit, /^\d+\.\d+\.\d+$/);
+  // The kit still comes from npmjs, not from the GitLab registry of the scope.
+  const lockfile = await readFile(new URL("pnpm-lock.yaml", root), "utf8");
+  const [, entry] = lockfile.split(`'@singleton-sd/analytics-kit@${kit}':\n`);
+  assert.match(
+    entry,
+    /^\s+resolution: \{[^}]*tarball: https:\/\/registry\.npmjs\.org\//,
   );
-  const workspace = await readFile(
-    new URL("pnpm-workspace.yaml", root),
-    "utf8",
-  );
-  assert.match(workspace, /"@singleton-sd\/analytics-kit@0\.2\.3"/);
   assert.match(
     pkg,
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,

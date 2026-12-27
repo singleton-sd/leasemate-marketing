@@ -258,6 +258,8 @@ async function screenshotPage(
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
+    // No smooth scrolling: a screenshot could catch the page half way.
+    reducedMotion: "reduce",
   });
   await context.addInitScript(installTurnstileStub);
   await context.route("https://support.singletonsd.com/**", (route) =>
@@ -289,6 +291,22 @@ async function screenshotPage(
   } finally {
     await context.close();
   }
+}
+
+/**
+ * The sent form gets the focus, which scrolls to it. A full-page screenshot of a
+ * scrolled page can draw the sticky header at a different height each time.
+ */
+async function waitForSentForm(page, selector) {
+  await page.locator(`${selector}:focus`).waitFor();
+  // Away from the links that move under the pointer.
+  await page.mouse.move(0, 0);
+  await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    for (let i = 0; i < 2; i += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+  });
 }
 
 async function waitForWaitlistForm(page) {
@@ -534,9 +552,7 @@ const stateCaptures = [
       await page.locator("#waitlist-email").fill("ada@example.com");
       await page.locator("#waitlist-consent").check();
       await page.locator("[data-waitlist-form-submit]").click();
-      await page
-        .locator("[data-waitlist-form-success]:not([hidden])")
-        .waitFor();
+      await waitForSentForm(page, "[data-waitlist-form-success]");
     },
   },
   {
@@ -626,7 +642,7 @@ const stateCaptures = [
       await page.locator("#contact-message").fill("Please follow up.");
       await page.locator("#contact-consent").check();
       await page.locator("[data-contact-form-submit]").click();
-      await page.locator("[data-contact-form-success]:not([hidden])").waitFor();
+      await waitForSentForm(page, "[data-contact-form-success]");
     },
   },
 ].map((capture) => ({
