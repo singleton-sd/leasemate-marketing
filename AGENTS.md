@@ -19,7 +19,8 @@ key is public config and may be committed as an Actions variable name only.
 
 `visual-review` in `preview.yml` compares PR screenshots with the PR base and
 fails on changed or new routes until a reviewer adds the `visual-accepted`
-label.
+label. The label only counts for screenshots taken before it was added: after a
+new push with visual changes, it must be removed and added again.
 
 An agent may add `visual-accepted` itself only when the PR touches **no site
 source** (CI or docs only). It first comments on the PR with the changed paths
@@ -32,7 +33,8 @@ Site source is any change under:
 - `astro.config.mjs`, `tsconfig.json`, any Tailwind or PostCSS config
 - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`
 - the visual gate itself: `tests/visual.mjs`, `tests/visual-gate.mjs`,
-  `tests/visual-report-html.mjs`, `tests/visual-status.mjs`
+  `tests/visual-report-html.mjs`, `tests/visual-status.mjs`,
+  `tests/visual-context.mjs`
 
 If any of these change, a person reviews the visual report and adds the label.
 

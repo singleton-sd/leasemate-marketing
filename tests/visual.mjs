@@ -54,6 +54,7 @@ import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { chromium } from "playwright";
+import { newVisualContext } from "./visual-context.mjs";
 import { buildReportHtml } from "./visual-report-html.mjs";
 import { visualCaptureStatus } from "./visual-status.mjs";
 
@@ -231,23 +232,6 @@ async function listen(server, preferredPort = 0) {
   return actual;
 }
 
-function installTurnstileStub() {
-  window.turnstile = {
-    render(container, options) {
-      if (container instanceof HTMLElement) {
-        container.dataset.turnstileStub = "true";
-      }
-      const callback = options?.callback;
-      if (typeof callback === "function") {
-        queueMicrotask(() => callback("visual-turnstile-token"));
-      }
-      return "visual-stub";
-    },
-    reset() {},
-    remove() {},
-  };
-}
-
 async function screenshotPage(
   browser,
   url,
@@ -255,17 +239,10 @@ async function screenshotPage(
   filePath,
   { allowNotFound = false, prepare = null } = {},
 ) {
-  const context = await browser.newContext({
-    viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1,
-    // No smooth scrolling: a screenshot could catch the page half way.
-    reducedMotion: "reduce",
+  const context = await newVisualContext(browser, {
+    viewport,
+    allowedOrigins: [new URL(url).origin],
   });
-  await context.addInitScript(installTurnstileStub);
-  await context.route("https://support.singletonsd.com/**", (route) =>
-    route.abort(),
-  );
-  await context.route(/\/packs\/js\/sdk\.js(?:\?|$)/, (route) => route.abort());
   const page = await context.newPage();
   try {
     const response = await page.goto(url, {
@@ -309,11 +286,19 @@ async function waitForSentForm(page, selector) {
   });
 }
 
+/** A live widget would change between runs. */
+async function waitForTurnstileStub(page) {
+  await page
+    .locator("[data-lead-turnstile] [data-turnstile-stub]")
+    .waitFor({ state: "attached", timeout: 15_000 });
+}
+
 async function waitForWaitlistForm(page) {
   await page.locator("[data-waitlist-form]").waitFor();
   await page.locator("[data-waitlist-form-submit]:not([disabled])").waitFor({
     timeout: 15_000,
   });
+  await waitForTurnstileStub(page);
 }
 
 async function waitForContactForm(page) {
@@ -321,6 +306,7 @@ async function waitForContactForm(page) {
   await page.locator("[data-contact-form-submit]:not([disabled])").waitFor({
     timeout: 15_000,
   });
+  await waitForTurnstileStub(page);
 }
 
 function ensureWaitlistDist(cwd, dest) {
@@ -774,6 +760,10 @@ await writeFile(
   `${JSON.stringify(
     {
       basePath,
+      // The gate only counts a visual-accepted label added after this time, so
+      // it must be the end of the captures: a label added while they run was
+      // given for an older report.
+      capturedAt: new Date().toISOString(),
       headSha,
       baseSha: skipBase ? null : baseSha,
       baseLabel: skipBase ? null : baseLabel,

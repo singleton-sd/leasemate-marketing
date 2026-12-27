@@ -34,7 +34,8 @@ previews use this narrow exception (singleton-sd/.github#110). The deploy job
 runs no install or build steps on PR code.
 
 A label-triggered **`visual-review`** run still downloads the visual artifact
-for the current PR head and fails unless `manifest.headSha` matches that head.
+for the current PR head and fails unless `manifest.headSha` matches that head
+and `manifest.capturedAt` is older than the label.
 
 ## Visual review and accept
 
@@ -43,6 +44,11 @@ for the current PR head and fails unless `manifest.headSha` matches that head.
 3. When the changes are intentional, add the **`visual-accepted`** label
 4. A thin workflow run clears **`visual-review`** automatically (no rebuild)
    only if the reviewed artifact is for the current head SHA
+5. The label only counts for screenshots taken before it was added. After a new
+   push or a full re-run with visual changes, review the new report, then remove
+   the label and add it again
+6. Wait for the sticky comment to link the new report before you add the label. A
+   label added after the screenshots but before that comment still counts
 
 ## One-time GitHub Pages configuration
 
