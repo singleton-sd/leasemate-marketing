@@ -31,7 +31,8 @@ let timedOutLoads = 0;
 
 /**
  * The browser joins a script to a pending request for the same URL, so a retry
- * after a timeout needs a new URL. Turnstile ignores the extra parameter.
+ * after a timeout needs a new URL. Turnstile ignores the extra parameter, with
+ * a console warning.
  */
 function scriptSrc(): string {
   return timedOutLoads === 0

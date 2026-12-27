@@ -369,7 +369,7 @@ async function assertDoubleSubmitPostsOnce(form) {
       const element = document.querySelector(`[data-${name}-form-fields]`);
       element.requestSubmit();
       // The first call can settle, but React cannot render yet.
-      for (let i = 0; i < 50; i += 1) await null;
+      for (let i = 0; i < 50; i += 1) await Promise.resolve();
       element.requestSubmit();
     }, form);
   };
