@@ -46,10 +46,10 @@ closing-date announcement is gated by
 CI bakes `PUBLIC_*` values from Azure App Configuration, not GitHub repository
 variables.
 
-The GitLab registry does not have `@singleton-sd/analytics-kit`, so it redirects
-to the public npm registry, and `pnpm-lock.yaml` records the npm address. Keep
-its version plain in `package.json`: Dependabot cannot update a version with
-pnpm's `npmjs:` prefix.
+`.npmrc` sends every `@singleton-sd/*` package to GitLab. That registry does not
+have `@singleton-sd/analytics-kit`, so it redirects to the public npm registry,
+and `pnpm-lock.yaml` records the npm address. Keep its version plain in
+`package.json`: Dependabot cannot update a version with pnpm's `npmjs:` prefix.
 
 ## Workflows
 
