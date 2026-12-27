@@ -4,9 +4,9 @@ node_modules
 pnpm-lock.yaml
 pnpm-workspace.yaml
 public/admin/index.html
-src/content/pages/privacy.md
-src/content/pages/terms.md
-src/content/pages/waitlist-privacy.md
 .env
 .env.*
 .github-workflows-src
+
+# Editors change these files in the CMS, which formats them its own way.
+src/content/pages/
