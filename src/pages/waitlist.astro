@@ -96,3 +96,10 @@ const closingDateAnnouncement = waitlistClosingDateAnnouncement(
     <TrustStrip placement="footer" />
   </main>
 </BaseLayout>
+
+<script>
+  // On the page, not in the form island, so it also runs when intake is off.
+  import { stripPiiQueryParams } from "../lib/form-query-sync";
+
+  stripPiiQueryParams();
+</script>

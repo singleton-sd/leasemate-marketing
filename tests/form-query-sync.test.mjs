@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { PII_QUERY_PARAM_STRIP_LIST } from "@singleton-sd/analytics-kit";
 
 const root = new URL("../", import.meta.url);
 
@@ -88,4 +89,50 @@ test("stripPiiQueryParams removes inbound name and email while keeping role", as
     delete globalThis.window;
     delete globalThis.history;
   }
+});
+
+async function stripped(href) {
+  const { location, hrefs } = installLocation(href);
+  try {
+    const { stripPiiQueryParams } = await import(
+      new URL("src/lib/form-query-sync.ts", root).href
+    );
+    stripPiiQueryParams();
+    return { href: location.href, writes: hrefs.length };
+  } finally {
+    delete globalThis.window;
+    delete globalThis.history;
+  }
+}
+
+test("stripPiiQueryParams drops every param the analytics-kit hook strips", async () => {
+  const waitlist = "https://leasemate.singletonsd.com/waitlist/";
+  const keys = [...PII_QUERY_PARAM_STRIP_LIST, "company", "message"];
+  assert.ok(keys.includes("email") && keys.includes("name"));
+  for (const key of [...keys, "Email", "NAME"]) {
+    const result = await stripped(
+      `${waitlist}?utm_source=x&${key}=Ada&utm_campaign=y&ref=z`,
+    );
+    assert.equal(
+      result.href,
+      `${waitlist}?utm_source=x&utm_campaign=y&ref=z`,
+      key,
+    );
+  }
+});
+
+test("stripPiiQueryParams drops an email under any param name", async () => {
+  const waitlist = "https://leasemate.singletonsd.com/waitlist/";
+  for (const value of ["ada@b.com", "ada%40b.com", "ada%2540b.com"]) {
+    const result = await stripped(
+      `${waitlist}?contact=${value}&utm_source=x#form`,
+    );
+    assert.equal(result.href, `${waitlist}?utm_source=x#form`, value);
+  }
+});
+
+test("stripPiiQueryParams does not touch history when there is no PII", async () => {
+  const href =
+    "https://leasemate.singletonsd.com/waitlist/?utm_source=x&bad=%25zz";
+  assert.deepEqual(await stripped(href), { href, writes: 0 });
 });

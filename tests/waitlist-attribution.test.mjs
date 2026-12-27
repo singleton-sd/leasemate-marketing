@@ -166,11 +166,13 @@ test("utm_campaign of 149 ASCII plus an emoji yields a payload with no lone surr
   capture(options);
 
   const body = buildLeadRequest(waitlistLeadFields(), options);
-  assert.equal(typeof body.utmCampaign, "string");
+  const clipped = `${"a".repeat(149)}\uFFFD`;
+  assert.equal(clipped.length, 150);
+  assert.equal(body.utmCampaign, clipped);
   assertNoLoneSurrogates(body, "lead payload");
 
   const stored = JSON.parse(storage.getItem(ATTRIBUTION_STORAGE_KEY) ?? "null");
-  assert.equal(typeof stored?.utmCampaign, "string");
+  assert.equal(stored?.utmCampaign, clipped);
   assertNoLoneSurrogates(stored, "attribution payload");
 });
 

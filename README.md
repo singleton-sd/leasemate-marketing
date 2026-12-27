@@ -56,8 +56,9 @@ and `pnpm-lock.yaml` records the npm address. Keep its version plain in
 Reusable workflows stay pinned at floating `@v1`. Third-party Actions are
 SHA-pinned.
 
-| Workflow      | Purpose                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| `ci.yml`      | Shared `pages-build.yml@v1` (no deploy) plus `security-scan.yml@v1` on pull requests and `main`. |
-| `pages.yml`   | Production App Configuration build, Umami checks, and JamesIves deploy from `main` only.         |
-| `preview.yml` | PR preview, visual review, and closed-PR cleanup.                                                |
+| Workflow          | Purpose                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `ci.yml`          | Shared `pages-build.yml@v1` (no deploy) plus `security-scan.yml@v1` on pull requests and `main`. |
+| `pages.yml`       | Production App Configuration build, browser checks, and JamesIves deploy from `main` only.       |
+| `preview.yml`     | PR preview, visual review, and closed-PR cleanup.                                                |
+| `umami-drift.yml` | Daily check that `tests/fixtures/umami-script.txt` still matches the live Umami script.          |
