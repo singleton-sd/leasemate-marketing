@@ -20,16 +20,20 @@ const PII_QUERY_PARAM_SET: ReadonlySet<string> = new Set(PII_QUERY_PARAM_NAMES);
 function syncLocationSearch(mutate: (params: URLSearchParams) => void): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
+  const before = url.searchParams.toString();
   for (const key of PII_QUERY_PARAM_NAMES) {
     url.searchParams.delete(key);
   }
   mutate(url.searchParams);
 
-  const next = `${url.pathname}${url.search}${url.hash}`;
-  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-  if (next !== current) {
-    history.replaceState(history.state, "", next);
-  }
+  // Compare the params, not the href: any edit re-encodes the whole query
+  // (`%20` to `+`, `?ref` to `?ref=`), which is not a change worth writing.
+  if (url.searchParams.toString() === before) return;
+  history.replaceState(
+    history.state,
+    "",
+    `${url.pathname}${url.search}${url.hash}`,
+  );
 }
 
 export function replaceUrlSearchParam(key: string, value: string | null): void {

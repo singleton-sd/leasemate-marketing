@@ -132,7 +132,8 @@ test("stripPiiQueryParams drops an email under any param name", async () => {
 });
 
 test("stripPiiQueryParams does not touch history when there is no PII", async () => {
-  const href =
-    "https://leasemate.singletonsd.com/waitlist/?utm_source=x&bad=%25zz";
-  assert.deepEqual(await stripped(href), { href, writes: 0 });
+  for (const query of ["utm_source=x&bad=%25zz", "utm_campaign=a%20b", "ref"]) {
+    const href = `https://leasemate.singletonsd.com/waitlist/?${query}`;
+    assert.deepEqual(await stripped(href), { href, writes: 0 });
+  }
 });
