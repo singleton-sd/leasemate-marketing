@@ -1,6 +1,9 @@
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+/** A request that never answers fires neither `load` nor `error`. */
+export const TURNSTILE_LOAD_TIMEOUT_MS = 15_000;
+
 export type TurnstileRenderOptions = {
   sitekey: string;
   callback?: (token: string) => void;
@@ -24,6 +27,17 @@ declare global {
 }
 
 let scriptPromise: Promise<TurnstileApi> | null = null;
+let timedOutLoads = 0;
+
+/**
+ * The browser joins a script to a pending request for the same URL, so a retry
+ * after a timeout needs a new URL. Turnstile ignores the extra parameter.
+ */
+function scriptSrc(): string {
+  return timedOutLoads === 0
+    ? TURNSTILE_SCRIPT_SRC
+    : `${TURNSTILE_SCRIPT_SRC}&retry=${timedOutLoads}`;
+}
 
 function scriptSelector(): HTMLScriptElement | null {
   return document.querySelector<HTMLScriptElement>(
@@ -47,7 +61,7 @@ export function loadTurnstile(): Promise<TurnstileApi> {
     scriptSelector()?.remove();
 
     const script = document.createElement("script");
-    script.src = TURNSTILE_SCRIPT_SRC;
+    script.src = scriptSrc();
     script.async = true;
     script.dataset.leadTurnstileScript = "";
 
@@ -55,16 +69,24 @@ export function loadTurnstile(): Promise<TurnstileApi> {
     const fail = () => {
       if (settled) return;
       settled = true;
+      clearTimeout(timeoutId);
       script.remove();
       scriptPromise = null;
       reject(new Error("Turnstile failed to load."));
     };
 
+    const timeoutId = setTimeout(() => {
+      timedOutLoads += 1;
+      fail();
+    }, TURNSTILE_LOAD_TIMEOUT_MS);
+
     script.addEventListener(
       "load",
       () => {
+        if (settled) return;
         if (window.turnstile) {
           settled = true;
+          clearTimeout(timeoutId);
           resolve(window.turnstile);
           return;
         }

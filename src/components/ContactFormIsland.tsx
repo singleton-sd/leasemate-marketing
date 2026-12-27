@@ -33,6 +33,7 @@ import {
   reportFormSubmitFailed,
 } from "../lib/faro";
 import { useZodFormQuerySync } from "../hooks/useZodFormQuerySync";
+import { useSingleFlight } from "../hooks/useSingleFlight";
 import {
   Field,
   FieldError,
@@ -280,6 +281,7 @@ export default function ContactFormIsland({
     dispatch({ type: "error", message: result.message });
   }
 
+  const submitOnce = useSingleFlight(onValidSubmit);
   const submitting = submitState.status === "submitting";
   const canSubmit =
     deliveryConfigured && Boolean(turnstileToken) && !submitting;
@@ -291,7 +293,7 @@ export default function ContactFormIsland({
           className="contact-form"
           data-contact-form-fields=""
           noValidate
-          onSubmit={handleSubmit(onValidSubmit, onInvalid)}
+          onSubmit={handleSubmit(submitOnce, onInvalid)}
         >
           <div className="contact-form__row">
             <Field id="contact-name" label="Name">

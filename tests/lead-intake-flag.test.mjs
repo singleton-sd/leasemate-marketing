@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
 
 const { isLeadIntakeEnabled } = await import(
-  pathToFileURL(new URL("src/lib/lead-intake-flag.ts", root).pathname).href
+  new URL("src/lib/lead-intake-flag.ts", root).href
 );
 
 test("lead intake flag is off by default and for empty values", () => {

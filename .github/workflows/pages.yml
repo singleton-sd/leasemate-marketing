@@ -31,6 +31,8 @@ jobs:
     with:
       turnstile_policy: when-lead-intake-enabled
       artifact_name: pages-dist
+      # Runs before the upload: a failure stops the umami and deploy jobs.
+      browser_test_script: test:lead-forms
 
   umami:
     needs: build
