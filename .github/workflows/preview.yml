@@ -275,7 +275,7 @@ jobs:
               `- Changed routes: ${changedList}`,
               `- New routes: ${newList}`,
               `- Unchanged viewports: ${summary.unchanged ?? 0}`,
-              `- Required check: **visual-review** (cleared by \`visual-accepted\` after you review)`,
+              `- Required check: **visual-review** (cleared by \`visual-accepted\` after you review; after a new push, remove the label and add it again)`,
               `- Artifact backup: \`visual-pr-${context.issue.number}\``,
               "",
             ].join("\n");
@@ -355,16 +355,29 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const { data: labels } = await github.rest.issues.listLabelsOnIssue({
+            const issue = {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-            });
-            const accepted = labels.some((l) => l.name === "visual-accepted");
-            core.setOutput("accepted", accepted ? "true" : "false");
-            if (accepted) {
-              core.info("Label visual-accepted is present; gate will pass if the artifact matches this head.");
-            }
+            };
+            const { data: labels } =
+              await github.rest.issues.listLabelsOnIssue(issue);
+            const events = await github.paginate(
+              github.rest.issues.listEvents,
+              { ...issue, per_page: 100 },
+            );
+            const present = labels.some((l) => l.name === "visual-accepted");
+            const times = events
+              .filter((e) => e.event === "labeled" && e.label?.name === "visual-accepted")
+              .map((e) => e.created_at)
+              .sort();
+            const acceptedAt = present ? (times.at(-1) ?? "") : "";
+            core.setOutput("accepted_at", acceptedAt);
+            core.info(
+              acceptedAt
+                ? `visual-accepted was added at ${acceptedAt}; the gate passes if the screenshots are older and match this head.`
+                : "No visual-accepted label.",
+            );
       - name: Download visual artifact from this run
         if: needs.preview.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -464,7 +477,7 @@ jobs:
       - name: Run visual gate
         env:
           VISUAL_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          VISUAL_ACCEPTED: ${{ steps.accept.outputs.accepted == 'true' && '1' || '0' }}
+          VISUAL_ACCEPTED_AT: ${{ steps.accept.outputs.accepted_at }}
         run: node tests/visual-gate.mjs
 
   cleanup-preview:
