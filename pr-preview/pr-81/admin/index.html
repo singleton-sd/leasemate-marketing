@@ -10,9 +10,62 @@
     <noscript
       >JavaScript is required to use the LeaseMate editorial admin.</noscript
     >
+    <!--
+      Hashes for the files that the CMS imports later. They are for the versions
+      this CMS release uses: when you change its version, make them again from the
+      npm packages. A file that is not listed loads without a check.
+    -->
+    <script type="importmap">
+      {
+        "integrity": {
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/additions.js": "sha384-fSmIIfSrOpA3eS9dUy5ddCQRzoxuXwmf7ay8owlbngWCJ3WiHEgRmAdxqfknADtq",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/shared-modules-BdhrRDlE.js": "sha384-0o5WLAcqh5j4WTI/i3E4asxReELhz4W4iEuNBJpuI7JA/CUYSy3ggkHURwj6vC7Z",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/ai.js": "sha384-hAzSom00xtwDVHV/KpLw6/SnYyrFA/7HI3UR5IqsYEzVgHbhYddG8NGXW3NntOHh",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/cloud-storage.js": "sha384-QDHoFjc7MkPJ+FVDaN6NjGbQdCQvsRGZ06DLkV85UaVQZhxT2IUVG/NKFOvyqKrC",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/config-editor.js": "sha384-c/hGeAkWfIgn5ZCg7C+HmV016hwIs7zQm15qfRvzXEn/fm6om5sLLh813pv8u8EY",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/fs.js": "sha384-vjSmQX+ogc93W1oXIDUoXzDd2cD+36dw5pNazDLtlKRtxe78Hy7Eww3fXaLxgb0Y",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/managed-paths-qaecqCY9.js": "sha384-Pi82tclGOBbtpXe5oqpPUOv8bLvFMncv+TfDoHDP0x8vnnsv/sFDX4HtGTjlKJBR",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/git.js": "sha384-Ymijapf2mCPd2Ncwx0zlEjoEhXFwhHSh++0RygFMU8i1/HKxhFP8ytlhDY4GFy06",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/rolldown-runtime-3_BB9ymo.js": "sha384-HCrbADdNIGaKwHmrXwU5K92Vc48VuXS3UYuy56qL+PqTnhOEc04L6D0+FbnSontV",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/gitea.js": "sha384-dBHcv/CEaxg4PsqRorjg8JH9KWl3kVzgrGQMS2p3I/UgYtM9ciEY43SHzPhPh3qV",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/workflow-reads-C7jyOJWG.js": "sha384-hTOfAu9fUQ7c3telTX8TFuHVHYKuR4h7lhrA9U8FNKqi4H4D4+6+wK2NDaUVbfzx",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/dir-sha-DxvJwWSe.js": "sha384-ElMByr+cGanfHo2tII0Rb119tijPN8LGg6C2rwCKfwthz2CmxtjwQ8XaY5Gkhu8O",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/gitlab.js": "sha384-0mN4xmanAv44J5VD19EhU8R6yZHFaU/LofA41KWq/lfKZB4IqNwQyTCPg9zLrM0k",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/image-tools.js": "sha384-vKFQCrxYi0tpz3kdI/Bj93MwyBE9bEBrfhNxpQXgVsgWBFXB5kY5a+NbVoX5fo/W",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/map.js": "sha384-ZPQid/ZnAkeq2JIvix9fXPWpjsTDM6ywuC30k0zvkoLplq+j/+gcQUFizgprk9Em",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/math.js": "sha384-cmoWZdezkWY/yoAzFgdMm4fbIpzY6NpcSfWgURTZPwvgKJ9YvvpBXWt8qTo9678j",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/qrcode.js": "sha384-DzeT6a6Iicfyj0nC8itOqdifflY7q23lSH0VyMHckpRRr3Ux+ItO4IPQTMS/nN2D",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/react-dom.js": "sha384-YX3bXV1GzLrjHh1j90WG+ldivBxZ6Ur8Ud0hnHwvFr02L3RNHwPRBNtUrnFYj4TV",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/revisions.js": "sha384-ouK35jmQ3PVFrLFaw4y9++OuUCFfhESF/I7TaleugIg6zG+qimFy6dgyjf7jUfJH",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/settings.js": "sha384-9UbDqjOYR773scIOD6bxWFybFYligPs4KO3llF7DdySuxTXivgk62N6UBCgse2fM",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/toml.js": "sha384-6MyIjnKyONI/L41J3udgEfitXtCn8q9rUrghjDwTrrbvSP2Om91wOfl0WcfY8ik5",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/webp.js": "sha384-aXkROncJmvgV7E8kaW/NZccptU4VvdxCkfaeWXp2qbz6SQgn+Q+QENC+2buTllD/",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/webp_enc_simd-C4pNgn0S.js": "sha384-Po9BVZIouw0gNOcXaMWZtYMheaUxHrfbscuF1IdXWSSERZYTLqeBv8WBNkNcJfAw",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/assets/webp_enc-Df_ExChF.js": "sha384-7fNv3wYwi0HKe1ou8RIVvpW7otD+YBmdTHTW1JRJZa9VxfTNPbF0D2yuKa+kMDju",
+          "https://unpkg.com/@sveltia/cms@5.23.0/dist/chunks/workflow.js": "sha384-Z03cl6n7ZtLYkAt99Ijby/tLEHzG2BYABP8VFk68RBaAUtXk/f7ddbQR+i5IWs6O",
+          "https://unpkg.com/@sindresorhus/transliterate@3.1.0/index.js": "sha384-gtRNrH3avk8fDwEwzhMaqPsIBsnVmxYYVpYsRB475iobIGzeqMCfdQzoQb28S04g",
+          "https://unpkg.com/@sindresorhus/transliterate@3.1.0/replacements.js": "sha384-83NqK0XjyZ4E0vjnn/dKWUuGoqMBdBbnIe8kVf0c8F1LDrLfQ8sxslM2nN+MtzgT",
+          "https://unpkg.com/@sindresorhus/transliterate@3.1.0/locale-replacements.js": "sha384-xLF1ojl9zdAAqiTXWWk3gUZYHbwOW1pKBW+Jk3F7Mqg+Vik6Cn6AViLHASNFtlBI",
+          "https://unpkg.com/immutable@5.2.1/dist/immutable.es.js": "sha384-BegPXy6aWoVwMLkiJslhz39g8POy8QKggbX5x33JXPRRBJAG9qBfLedODw5J+mig",
+          "https://unpkg.com/svgo@4.1.0/dist/svgo.browser.js": "sha384-Q4kHx7Yq19F2dPuHjSQTMVz30TrbMCLDrXv+dvBuO3rankueWVgL+A5XhQjtlIps",
+          "https://unpkg.com/exifr@7.1.3/dist/lite.esm.mjs": "sha384-4e0vIbisXOAFazhk8Xdn14QYn27tXbiJYqPQ9Fal+LvwHqLfCo0C6PFuJMK5wFRy",
+          "https://unpkg.com/turndown@7.2.5/lib/turndown.browser.es.js": "sha384-1JMk1vWH6WlOjPJeF+OpGNtROjUnT9hTmKLuJdcLEgBE+jhbL8rjPYjIxc0KMl9K",
+          "https://unpkg.com/pdfjs-dist@6.5.438/build/pdf.min.mjs": "sha384-6MTG6VynDVMfHzijur0VKc9BdrA6HaXHZd+pK6iGWh2acDj3CibR0CRwHizMoy1N",
+          "https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js": "sha384-zd+tdvh8fbJAYA8L9jwid1BxMzHku/D6vwnXYzTG7Euqsam73FrDLArv8nyvdlUg",
+          "https://unpkg.com/@discourse/heic@1.0.0/index.js": "sha384-nTirmXgKzAh8hbLIb0lCS2ds9QsMPZ3AFXKBRxDLHDyHt3MhSAnChD1/XO8DTanO",
+          "https://unpkg.com/@discourse/heic@1.0.0/decode.js": "sha384-6uwypi2wE6RJecGRQSgqMhJF3xx8+lfAvLcMIolq+FNSG6PcXFaVZO+BwSxBr5Ek",
+          "https://unpkg.com/@discourse/heic@1.0.0/utils.js": "sha384-tokjp2I8UC6zyd13b7SFDEvr5j5orHTAbFGvo9eVJziyhPAqVGfcrOCCzCd0KbJ9",
+          "https://unpkg.com/@discourse/heic@1.0.0/codec/dec/heic_dec.js": "sha384-F9T0mt1CuLFFYi6Bhsty/mYlCq3u5nIA73KNNpAKzdWjsrq9eUnHjyYlMhCXuxsN",
+          "https://unpkg.com/@sveltia/ui@0.112.0/dist/src/shiki-engine.js": "sha384-KbSNlg+QQR7wCiPB04fxvlJRCDJ4ffSG9epkSHO9rSST8XJ/DtqmztqMpn0S9U9w",
+          "https://unpkg.com/@sveltia/ui@0.112.0/dist/src/components/emoji/generated.js": "sha384-RzQSvCnicQoWwMFsknJdHE91rxq4BufBm1BGpro0MWV7YY388UyYndKa2dNlCjf4",
+          "https://unpkg.com/@shikijs/themes@4.8.2/dist/github-light.mjs": "sha384-dtWZTtpvnJ84qm8FrFNAqe18z0ViNK5jwIglDKbvBqZqZaLERySN/GBLvtvwBJXC",
+          "https://unpkg.com/@shikijs/themes@4.8.2/dist/github-dark.mjs": "sha384-KfNU9IOFRMWJDDLtLG61IFpqAXpXH720KfjEMmxYkcIaZTSMdVjL9aZ7DgkTJtWs"
+        }
+      }
+    </script>
     <script
-      src="https://unpkg.com/decap-cms@3.15.1/dist/decap-cms.js"
-      integrity="sha384-in6eHztHveqQ7uMZ1fDaKlDmacQLFuLH2wWrFTiymyuS8zQ5bixwL8U3AeRi8h/L"
+      src="https://unpkg.com/@sveltia/cms@5.23.0/dist/sveltia-cms.js"
+      integrity="sha384-ThohpFBpEmrOG2gLSeeAkWxPu+/9ZeNPYpz1p5/RTZgmOrfAbTf3YyvPuVbB1T9J"
       crossorigin="anonymous"
     ></script>
   </body>
