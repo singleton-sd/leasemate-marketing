@@ -258,6 +258,8 @@ async function screenshotPage(
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
+    // No smooth scrolling: a screenshot could catch the page half way.
+    reducedMotion: "reduce",
   });
   await context.addInitScript(installTurnstileStub);
   await context.route("https://support.singletonsd.com/**", (route) =>
