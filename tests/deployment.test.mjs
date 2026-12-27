@@ -83,6 +83,30 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.doesNotMatch(workflow, /PUBLIC_POSTKIT_API_BASE_URL/);
 });
 
+test("a failing lead-form test stops the production deploy", async () => {
+  const pages = await readFile(
+    new URL(".github/workflows/pages.yml", root),
+    "utf8",
+  );
+  const jobs = Object.fromEntries(
+    workflowJobs(pages).map((job) => [job.name, job.body]),
+  );
+  // The shared build job runs this script before it uploads the site.
+  assert.match(jobs.build, /^ {6}browser_test_script: test:lead-forms$/m);
+  assert.match(jobs.deploy, /^ {4}needs: \[build, umami\]$/m);
+  assert.doesNotMatch(jobs.deploy, /always\(\)|failure\(\)|!cancelled\(\)/);
+  const preview = await readFile(
+    new URL(".github/workflows/preview.yml", root),
+    "utf8",
+  );
+  assert.match(previewJob(preview, "preview"), /run: pnpm test:lead-forms\n/);
+});
+
+test("Husky hooks keep LF line endings", async () => {
+  const attributes = await readFile(new URL(".gitattributes", root), "utf8");
+  assert.match(attributes, /^\.husky\/\* text eol=lf$/m);
+});
+
 test("PR workflow publishes subpath previews and updates the PR body", async () => {
   const workflow = await readFile(
     new URL(".github/workflows/preview.yml", root),

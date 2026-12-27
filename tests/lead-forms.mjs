@@ -270,6 +270,16 @@ const leadOnPort = await listen(leadOnServer, port);
 const origin = `http://127.0.0.1:${leadOnPort}`;
 
 const browser = await chromium.launch();
+// Failed submits report to Faro. Tests must not reach the real collector.
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async (options) => {
+  const created = await newContext(options);
+  await created.route(
+    (url) => url.hostname.endsWith(".grafana.net"),
+    (route) => route.abort(),
+  );
+  return created;
+};
 const context = await browser.newContext();
 await context.route("https://support.singletonsd.com/**", (route) =>
   route.abort(),
@@ -314,6 +324,140 @@ async function mockLeads(handler) {
     });
   });
   return posts;
+}
+
+/** Two submits before React can disable the button: one lead, one event. */
+async function assertDoubleSubmitPostsOnce(form) {
+  const isWaitlist = form === "waitlist";
+  const ctx = await browser.newContext();
+  await ctx.route(/singletonsd\.com/, (route) => route.abort());
+  await ctx.addInitScript(() => {
+    window.__events = [];
+    window.umami = { track: (...args) => window.__events.push(args) };
+    window.__turnstileResets = 0;
+    let options;
+    window.turnstile = {
+      render(_container, renderOptions) {
+        options = renderOptions;
+        queueMicrotask(() => options.callback("token-0"));
+        return "widget-double";
+      },
+      reset() {
+        window.__turnstileResets += 1;
+        const token = `token-${window.__turnstileResets}`;
+        setTimeout(() => options.callback(token), 50);
+      },
+      remove() {},
+    };
+  });
+  const tab = await ctx.newPage();
+  tab.setDefaultTimeout(10_000);
+  const posts = [];
+  let status = 202;
+  await tab.route("https://api.singletonsd.com/v1/leads", async (route) => {
+    posts.push(route.request().postDataJSON());
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await route.fulfill({
+      status,
+      contentType: "application/json",
+      body: JSON.stringify(status === 202 ? { id: "double" } : {}),
+    });
+  });
+  const submitTwice = async () => {
+    await tab.locator(`[data-${form}-form-submit]:not([disabled])`).waitFor();
+    await tab.evaluate(async (name) => {
+      const element = document.querySelector(`[data-${name}-form-fields]`);
+      element.requestSubmit();
+      // The first call can settle, but React cannot render yet.
+      for (let i = 0; i < 50; i += 1) await Promise.resolve();
+      element.requestSubmit();
+    }, form);
+  };
+  try {
+    await tab.goto(`${origin}/${form}/`, { waitUntil: "networkidle" });
+    await tab.locator(`#${form}-name`).fill("Ada Lovelace");
+    await tab.locator(`#${form}-email`).fill("ada@example.com");
+    if (!isWaitlist) {
+      await tab.locator("#contact-company").fill("Example House");
+      await tab.locator("#contact-role").selectOption("Other");
+      await tab.locator("#contact-message").fill("Double submit.");
+    }
+    await tab.locator(`#${form}-consent`).check();
+
+    if (!isWaitlist) {
+      // A failed submit posts once and leaves the form usable.
+      status = 500;
+      await submitTwice();
+      await tab.locator("[data-contact-form-error]:not([hidden])").waitFor();
+      await tab.waitForTimeout(300);
+      assert.equal(posts.length, 1, "contact: failed double submit posts once");
+
+      // An edit after a failure resets Turnstile. The second submit must not
+      // post the new id with the old token.
+      status = 202;
+      await tab.locator("#contact-name").fill("Ada King");
+      await submitTwice();
+      await tab.waitForFunction(() => window.__turnstileResets === 1);
+      await tab.waitForTimeout(300);
+      assert.equal(posts.length, 1, "contact: no post with the old token");
+      posts.length = 0;
+    }
+
+    await submitTwice();
+    await tab.locator(`[data-${form}-form-success]:not([hidden])`).waitFor();
+    await tab.waitForTimeout(300);
+    assert.equal(posts.length, 1, `${form}: double submit posts once`);
+    assert.equal(posts[0].turnstileToken, isWaitlist ? "token-0" : "token-1");
+    const signups = (await tab.evaluate(() => window.__events)).filter(
+      ([name]) => name === "waitlist_signup",
+    );
+    assert.equal(signups.length, isWaitlist ? 1 : 0);
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** A script request that never answers must end in the retry button. */
+async function assertHungTurnstileTimesOut() {
+  const ctx = await browser.newContext();
+  await ctx.route(/singletonsd\.com/, (route) => route.abort());
+  const tab = await ctx.newPage();
+  tab.setDefaultTimeout(10_000);
+  await tab.clock.install();
+  let hang = true;
+  let requests = 0;
+  await tab.route("https://challenges.cloudflare.com/**", async (route) => {
+    requests += 1;
+    if (hang) return;
+    await route.fulfill({
+      contentType: "application/javascript",
+      body: TURNSTILE_STUB_SCRIPT,
+    });
+  });
+  const retry = tab.locator("[data-lead-turnstile-retry]");
+  try {
+    await tab.goto(`${origin}/waitlist/`, { waitUntil: "domcontentloaded" });
+    await tab.locator("script[data-lead-turnstile-script]").waitFor({
+      state: "attached",
+    });
+    await tab.clock.runFor(14_000);
+    assert.equal(await retry.count(), 0, "no error before the timeout");
+    await tab.clock.runFor(1_500);
+    await retry.waitFor();
+    assert.equal(
+      (await tab.locator("[data-waitlist-form-error]").innerText()).trim(),
+      TURNSTILE_LOAD_ERROR,
+    );
+    hang = false;
+    await retry.click();
+    await tab.locator("[data-waitlist-form-submit]:not([disabled])").waitFor();
+    assert.equal(requests, 2);
+    // The timer of the first load must not break the second one.
+    await tab.clock.runFor(20_000);
+    assert.equal(await retry.count(), 0);
+  } finally {
+    await ctx.close();
+  }
 }
 
 try {
@@ -1210,6 +1354,10 @@ try {
       );
       await page.unroute("https://api.singletonsd.com/v1/leads");
     }
+
+    await assertDoubleSubmitPostsOnce("contact");
+    await assertDoubleSubmitPostsOnce("waitlist");
+    await assertHungTurnstileTimesOut();
 
     console.log("lead-forms: ok");
   }

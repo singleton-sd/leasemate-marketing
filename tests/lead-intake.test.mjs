@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 
 const root = new URL("../", import.meta.url);
 
@@ -21,12 +20,10 @@ const {
   sourcePageFromLocation,
   submissionIdForAttempt,
   submitLeadRequest,
-} = await import(
-  pathToFileURL(new URL("src/lib/lead-intake.ts", root).pathname).href
-);
+} = await import(new URL("src/lib/lead-intake.ts", root).href);
 
 const { SAFE_MESSAGE_MAX } = await import(
-  pathToFileURL(new URL("src/lib/contact-form-schema.ts", root).pathname).href
+  new URL("src/lib/contact-form-schema.ts", root).href
 );
 
 const SUBMISSION_ID = "550e8400-e29b-41d4-a716-446655440000";

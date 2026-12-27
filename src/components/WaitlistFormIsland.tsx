@@ -28,6 +28,7 @@ import {
   reportWaitlistSubmitFailed,
 } from "../lib/faro";
 import { trackWaitlistSignupIfOk } from "../lib/waitlist-signup-event";
+import { useSingleFlight } from "../hooks/useSingleFlight";
 import {
   Field,
   FieldError,
@@ -241,6 +242,7 @@ export default function WaitlistFormIsland({
     dispatch({ type: "error", message: result.message });
   }
 
+  const submitOnce = useSingleFlight(onValidSubmit);
   const submitting = submitState.status === "submitting";
   const canSubmit =
     deliveryConfigured && Boolean(turnstileToken) && !submitting;
@@ -253,7 +255,7 @@ export default function WaitlistFormIsland({
           data-waitlist-form-fields=""
           noValidate
           aria-busy={submitting || undefined}
-          onSubmit={handleSubmit(onValidSubmit, onInvalid)}
+          onSubmit={handleSubmit(submitOnce, onInvalid)}
         >
           <h2 className="waitlist-form__title">Join the waitlist</h2>
           <Field id="waitlist-name" label="Name">

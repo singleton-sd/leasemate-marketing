@@ -1,5 +1,6 @@
 * text=auto
 
+.husky/* text eol=lf
 *.astro text eol=lf
 *.css text eol=lf
 *.js text eol=lf
