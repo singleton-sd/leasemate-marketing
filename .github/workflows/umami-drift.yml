@@ -1,0 +1,26 @@
+# The Umami tests that gate a deploy use a copy of the tracker script
+# (tests/fixtures/umami-script.txt). This run fails when the live script no
+# longer matches that copy, or cannot be read. It gates nothing.
+name: Umami script drift
+
+on:
+  schedule:
+    - cron: "23 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the live script with the fixture
+        run: node tests/umami-drift.mjs

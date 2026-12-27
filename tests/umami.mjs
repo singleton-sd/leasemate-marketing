@@ -23,6 +23,7 @@ import { chromium } from "playwright";
 import {
   TEST_UMAMI_WEBSITE_ID,
   UMAMI_DOMAINS,
+  UMAMI_SCRIPT_FIXTURE,
   UMAMI_SCRIPT_SRC,
 } from "./umami-fixtures.mjs";
 import {
@@ -41,8 +42,6 @@ const ATTRIBUTION_FIXTURE = JSON.stringify({
 const SCRIPT_STUB = "window.umami={track:function(){}};";
 const USERINFO_PAGEVIEW_URL = "https://u:pw@host/?utm_source=x";
 const UMAMI_SEND_ORIGIN = "https://analytics.singletonsd.com";
-
-let umamiTrackerSourcePromise;
 
 function contentTypeForPath(pathname) {
   if (pathname.endsWith(".html")) return "text/html; charset=utf-8";
@@ -154,22 +153,13 @@ function isUmamiSendRequest(request) {
 }
 
 async function loadUmamiTrackerSource() {
-  umamiTrackerSourcePromise ??= (async () => {
-    const response = await fetch(UMAMI_SCRIPT_SRC);
-    assert.equal(
-      response.ok,
-      true,
-      `fetch ${UMAMI_SCRIPT_SRC} failed: ${response.status}`,
-    );
-    const body = await response.text();
-    assert.match(
-      body,
-      /\/api\/send/,
-      "Umami tracker source must post to /api/send",
-    );
-    return body;
-  })();
-  return umamiTrackerSourcePromise;
+  const body = await readFile(UMAMI_SCRIPT_FIXTURE, "utf8");
+  assert.match(
+    body,
+    /\/api\/send/,
+    "Umami tracker source must post to /api/send",
+  );
+  return body;
 }
 
 function isTrackerError(text) {
@@ -489,6 +479,27 @@ async function assertOutboundPageviewStripsPii(page, publicOrigin) {
   assert.match(sentUrl, /utm_source=x/);
 }
 
+/** The address bar is clean too, and cleaning it adds no second page view. */
+async function assertWaitlistDropsPiiParams(page, publicOrigin) {
+  const trackerSource = await loadUmamiTrackerSource();
+  await installTrackerSendCapture(page, publicOrigin, trackerSource);
+  const sentUrls = [];
+  page.on("request", (request) => {
+    if (isUmamiSendRequest(request)) {
+      sentUrls.push(payloadUrlFromSend(request.postDataJSON()));
+    }
+  });
+  await page.goto(
+    `${publicOrigin}/waitlist/?email=ada%40example.com&name=Ada&utm_source=x&ref=y`,
+    { waitUntil: "networkidle" },
+  );
+  const expected = `${publicOrigin}/waitlist/?utm_source=x&ref=y`;
+  assert.equal(await page.evaluate(() => window.location.href), expected);
+  // The tracker sends a page view 300 ms after a URL change.
+  await page.waitForTimeout(1_000);
+  assert.deepEqual(sentUrls, [expected]);
+}
+
 async function assertOutboundPageviewStripsUserinfo(page) {
   await page.waitForFunction(
     () => typeof window.umami?.track === "function",
@@ -619,6 +630,14 @@ try {
     const page = await context.newPage();
     await assertOutboundPageviewStripsPii(page, onPublicOrigin);
     await assertOutboundPageviewStripsUserinfo(page);
+    await page.close();
+    await context.close();
+  }
+
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await assertWaitlistDropsPiiParams(page, onPublicOrigin);
     await page.close();
     await context.close();
   }
