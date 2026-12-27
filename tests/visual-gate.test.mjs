@@ -99,5 +99,8 @@ test("CI gives the gate the time of the last visual-accepted label", async () =>
     new URL("./visual.mjs", import.meta.url),
     "utf8",
   );
-  assert.match(visual, /capturedAt = new Date\(\)\.toISOString\(\)/);
+  // Taken once every capture is done, not when they start.
+  const captured = visual.indexOf("capturedAt: new Date().toISOString()");
+  assert.ok(captured > visual.lastIndexOf("await screenshotPage("));
+  assert.ok(captured > visual.indexOf("await browser.close()"));
 });

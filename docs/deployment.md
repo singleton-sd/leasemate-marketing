@@ -45,8 +45,10 @@ and `manifest.capturedAt` is older than the label.
 4. A thin workflow run clears **`visual-review`** automatically (no rebuild)
    only if the reviewed artifact is for the current head SHA
 5. The label only counts for screenshots taken before it was added. After a new
-   push with visual changes, review the new report, then remove the label and
-   add it again
+   push or a full re-run with visual changes, review the new report, then remove
+   the label and add it again
+6. Wait for the sticky comment to link the new report before you add the label. A
+   label added after the screenshots but before that comment still counts
 
 ## One-time GitHub Pages configuration
 

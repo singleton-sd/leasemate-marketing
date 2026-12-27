@@ -10,8 +10,7 @@ const LOCAL = "http://127.0.0.1:4321";
 async function recordContext() {
   const calls = { routes: [], scripts: [] };
   const context = {
-    clock: { setFixedTime: async (time) => (calls.time = time) },
-    addInitScript: async (script) => calls.scripts.push(script),
+    addInitScript: async (script, arg) => calls.scripts.push({ script, arg }),
     route: async (matches, handler) => calls.routes.push({ matches, handler }),
   };
   const browser = {
@@ -28,9 +27,26 @@ async function recordContext() {
   return calls;
 }
 
-test("visual captures use a fixed clock and no smooth scrolling", async () => {
-  const { time, options } = await recordContext();
-  assert.equal(time, VISUAL_TIME);
+/** Runs the init scripts as a page would. */
+function runScripts(scripts, sandbox) {
+  vm.createContext(sandbox);
+  for (const { script, arg } of scripts) {
+    vm.runInContext(`(${script})(${JSON.stringify(arg)})`, sandbox);
+  }
+}
+
+test("visual captures use a fixed date and no smooth scrolling", async () => {
+  const { scripts, options } = await recordContext();
+  const requestAnimationFrame = () => {};
+  const window = { requestAnimationFrame };
+  runScripts(scripts, { window });
+  const fixed = Date.parse(VISUAL_TIME);
+  assert.equal(window.Date.now(), fixed);
+  assert.equal(new window.Date().getTime(), fixed);
+  assert.equal(new window.Date(0).getTime(), 0);
+  assert.equal(typeof window.Date(), "string");
+  // The captures wait for real frames.
+  assert.equal(window.requestAnimationFrame, requestAnimationFrame);
   assert.equal(options.reducedMotion, "reduce");
   assert.deepEqual(options.viewport, { width: 390, height: 844 });
 });
@@ -59,7 +75,7 @@ test("the Turnstile stub always gives a token and marks its container", async ()
     dataset = {};
   }
   const sandbox = { window: {}, HTMLElement, queueMicrotask };
-  for (const script of scripts) vm.runInNewContext(`(${script})()`, sandbox);
+  runScripts(scripts, sandbox);
   const container = new HTMLElement();
   const token = await new Promise((resolve) => {
     sandbox.window.turnstile.render(container, { callback: resolve });
@@ -74,7 +90,7 @@ test("the harness takes every screenshot in that context", async () => {
     "utf8",
   );
   assert.match(visual, /await newVisualContext\(browser, \{/);
-  assert.doesNotMatch(visual, /\.newContext\(/);
+  assert.doesNotMatch(visual, /\.newContext\(|\.clock\b/);
   // Form states wait for the stub, so a real widget fails the capture.
   assert.equal(visual.match(/await waitForTurnstileStub\(page\);/g)?.length, 2);
 });

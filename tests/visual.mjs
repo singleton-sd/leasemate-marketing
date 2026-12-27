@@ -642,8 +642,6 @@ const stateCaptures = [
 
 const browser = await chromium.launch();
 const manifest = [];
-// The gate only counts a visual-accepted label added after this time.
-const capturedAt = new Date().toISOString();
 
 try {
   for (const capture of [...routeCaptures, ...stateCaptures]) {
@@ -762,7 +760,10 @@ await writeFile(
   `${JSON.stringify(
     {
       basePath,
-      capturedAt,
+      // The gate only counts a visual-accepted label added after this time, so
+      // it must be the end of the captures: a label added while they run was
+      // given for an older report.
+      capturedAt: new Date().toISOString(),
       headSha,
       baseSha: skipBase ? null : baseSha,
       baseLabel: skipBase ? null : baseLabel,
