@@ -569,6 +569,8 @@ async function assertFailedSubmitsReportOnce() {
           [500, "upstream", "server"],
           [403, "turnstile_failed", "turnstile"],
           [429, "rate_limited", "rate_limit"],
+          // No answer at all, as with a CORS block.
+          [0, "", "network"],
         ];
         let posts = 0;
         await tab.route(
@@ -576,6 +578,7 @@ async function assertFailedSubmitsReportOnce() {
           async (route) => {
             const [status, error] = answers[posts];
             posts += 1;
+            if (status === 0) return route.abort("failed");
             await route.fulfill({
               status,
               contentType: "application/json",
