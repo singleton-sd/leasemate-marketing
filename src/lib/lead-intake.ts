@@ -388,7 +388,10 @@ export async function submitLeadRequest(
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutId = setTimeout(
+    () => controller.abort(new DOMException("Timeout", "TimeoutError")),
+    FETCH_TIMEOUT_MS,
+  );
 
   try {
     const response = await fetchImpl(LEAD_INTAKE_URL, {
@@ -427,7 +430,10 @@ export async function submitLeadRequest(
 
     return mapLeadHttpError(response.status, data);
   } catch (err) {
-    const timedOut = err instanceof DOMException && err.name === "AbortError";
+    // Browsers without abort reasons still reject with an AbortError.
+    const timedOut =
+      err instanceof DOMException &&
+      (err.name === "TimeoutError" || err.name === "AbortError");
     return leadFailure(
       "unavailable",
       timedOut

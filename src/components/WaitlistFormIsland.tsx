@@ -23,10 +23,10 @@ import {
   type WaitlistFormValues,
 } from "../lib/waitlist-form-schema";
 import {
-  WAITLIST_FARO_PAGE,
-  mapFailKind,
-  reportWaitlistSubmitFailed,
-} from "../lib/faro";
+  reportSubmitFailed,
+  reportTurnstileLoadFailed,
+  reportTurnstileMissing,
+} from "../lib/faro-config";
 import { trackWaitlistSignupIfOk } from "../lib/waitlist-signup-event";
 import { useSingleFlight } from "../hooks/useSingleFlight";
 import {
@@ -160,7 +160,7 @@ export default function WaitlistFormIsland({
     }
 
     if (!turnstileToken) {
-      reportWaitlistSubmitFailed("turnstile", WAITLIST_FARO_PAGE, 0);
+      reportTurnstileMissing("waitlist");
       dispatch({
         type: "error",
         message: "Please complete the verification check.",
@@ -227,11 +227,7 @@ export default function WaitlistFormIsland({
     }
 
     const disposition = leadRetryDisposition(result);
-    reportWaitlistSubmitFailed(
-      mapFailKind(result),
-      WAITLIST_FARO_PAGE,
-      result.status,
-    );
+    reportSubmitFailed("waitlist", result);
     if (disposition.rotateSubmissionId) {
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
@@ -377,6 +373,7 @@ export default function WaitlistFormIsland({
               siteKey={siteKey}
               onToken={setTurnstileToken}
               onError={setTurnstileError}
+              onLoadFailed={() => reportTurnstileLoadFailed("waitlist")}
             />
           ) : null}
           <p className="contact-form__privacy">

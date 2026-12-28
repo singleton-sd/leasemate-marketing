@@ -330,3 +330,24 @@ test("submitLeadRequest treats function_disabled as unavailable", async () => {
     assert.match(result.message, /temporarily unavailable/i);
   }
 });
+
+test("submitLeadRequest aborts a hung request with a TimeoutError", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let reason;
+  const pending = submitLeadRequest(
+    buildLeadRequest(contactInput()),
+    (_url, { signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => {
+          reason = signal.reason;
+          reject(reason);
+        });
+      }),
+  );
+  t.mock.timers.tick(15_000);
+  const result = await pending;
+  assert.equal(reason.name, "TimeoutError");
+  assert.equal(result.status, 0);
+  assert.equal(result.code, "timeout");
+  assert.match(result.message, /temporarily unavailable/i);
+});
