@@ -243,6 +243,8 @@ export default function WaitlistFormIsland({
   }
 
   const submitOnce = useSingleFlight(onValidSubmit);
+  // Never disable the fields while submitting: react-hook-form drops the value
+  // of a focused checkbox that becomes disabled, and the retry then fails.
   const submitting = submitState.status === "submitting";
   const canSubmit =
     deliveryConfigured && Boolean(turnstileToken) && !submitting;
@@ -266,7 +268,6 @@ export default function WaitlistFormIsland({
               autoComplete="name"
               maxLength={SAFE_NAME_MAX}
               {...register("name")}
-              disabled={submitting}
               aria-invalid={errors.name ? "true" : undefined}
               aria-describedby={
                 errors.name ? fieldErrorId("waitlist-name") : undefined
@@ -285,7 +286,6 @@ export default function WaitlistFormIsland({
               autoComplete="email"
               maxLength={SAFE_EMAIL_MAX}
               {...register("email")}
-              disabled={submitting}
               aria-invalid={errors.email ? "true" : undefined}
               aria-describedby={
                 errors.email ? fieldErrorId("waitlist-email") : undefined
@@ -304,7 +304,6 @@ export default function WaitlistFormIsland({
               autoComplete="organization"
               maxLength={SAFE_COMPANY_MAX}
               {...register("company")}
-              disabled={submitting}
               aria-invalid={errors.company ? "true" : undefined}
               aria-describedby={
                 errors.company ? fieldErrorId("waitlist-company") : undefined
@@ -325,7 +324,6 @@ export default function WaitlistFormIsland({
               id="waitlist-consent"
               type="checkbox"
               {...register("consent")}
-              disabled={submitting}
               aria-invalid={errors.consent ? "true" : undefined}
               aria-describedby={
                 errors.consent ? fieldErrorId("waitlist-consent") : undefined
@@ -353,7 +351,6 @@ export default function WaitlistFormIsland({
               id="waitlist-marketing"
               type="checkbox"
               {...register("marketingOptIn")}
-              disabled={submitting}
             />
             <span>Optional: send me occasional updates about LeaseMate.</span>
           </label>

@@ -384,34 +384,82 @@ async function assertDoubleSubmitPostsOnce(form) {
     }
     await tab.locator(`#${form}-consent`).check();
 
-    if (!isWaitlist) {
-      // A failed submit posts once and leaves the form usable.
-      status = 500;
-      await submitTwice();
-      await tab.locator("[data-contact-form-error]:not([hidden])").waitFor();
-      await tab.waitForTimeout(300);
-      assert.equal(posts.length, 1, "contact: failed double submit posts once");
+    // A failed submit posts once and leaves the form usable.
+    status = 500;
+    await submitTwice();
+    await tab.locator(`[data-${form}-form-error]:not([hidden])`).waitFor();
+    await tab.waitForTimeout(300);
+    assert.equal(posts.length, 1, `${form}: failed double submit posts once`);
 
-      // An edit after a failure resets Turnstile. The second submit must not
-      // post the new id with the old token.
-      status = 202;
-      await tab.locator("#contact-name").fill("Ada King");
-      await submitTwice();
-      await tab.waitForFunction(() => window.__turnstileResets === 1);
-      await tab.waitForTimeout(300);
-      assert.equal(posts.length, 1, "contact: no post with the old token");
-      posts.length = 0;
-    }
+    // An edit after a failure resets Turnstile. The second submit must not post
+    // the new id with the old token.
+    status = 202;
+    await tab.locator(`#${form}-name`).fill("Ada King");
+    await submitTwice();
+    await tab.waitForFunction(() => window.__turnstileResets === 1);
+    await tab.waitForTimeout(300);
+    assert.equal(posts.length, 1, `${form}: no post with the old token`);
+    assert.equal(await tab.locator(`#${form}-consent-error`).count(), 0);
+    posts.length = 0;
 
     await submitTwice();
     await tab.locator(`[data-${form}-form-success]:not([hidden])`).waitFor();
     await tab.waitForTimeout(300);
     assert.equal(posts.length, 1, `${form}: double submit posts once`);
-    assert.equal(posts[0].turnstileToken, isWaitlist ? "token-0" : "token-1");
+    assert.equal(posts[0].name, "Ada King");
+    assert.equal(posts[0].turnstileToken, "token-1");
     const signups = (await tab.evaluate(() => window.__events)).filter(
       ([name]) => name === "waitlist_signup",
     );
     assert.equal(signups.length, isWaitlist ? 1 : 0);
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** A request that times out keeps the values, so the next submit sends them. */
+async function assertWaitlistRetriesAfterTimeout() {
+  const ctx = await browser.newContext();
+  await ctx.route(/singletonsd\.com/, (route) => route.abort());
+  await ctx.addInitScript(TURNSTILE_STUB_SCRIPT);
+  const tab = await ctx.newPage();
+  tab.setDefaultTimeout(10_000);
+  await tab.clock.install();
+  const posts = [];
+  await tab.route("https://api.singletonsd.com/v1/leads", async (route) => {
+    posts.push(route.request().postDataJSON());
+    if (posts.length === 1) return; // Never answers.
+    await route.fulfill({
+      status: 202,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "after-timeout" }),
+    });
+  });
+  const submit = tab.locator("[data-waitlist-form-submit]:not([disabled])");
+  try {
+    await tab.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
+    await tab.locator("#waitlist-name").fill("Ada Lovelace");
+    await tab.locator("#waitlist-email").fill("ada@example.com");
+    await submit.click();
+    await tab.locator("#waitlist-consent-error").waitFor();
+    assert.equal(posts.length, 0, "nothing is sent without consent");
+
+    await tab.locator("#waitlist-consent").check();
+    // Enter on a checkbox keeps the focus in the fields during the request.
+    await tab.locator("#waitlist-marketing").check();
+    await Promise.all([
+      tab.waitForRequest("https://api.singletonsd.com/v1/leads"),
+      tab.locator("#waitlist-marketing").press("Enter"),
+    ]);
+    // Real time, for the browser to react to the submitting state.
+    await tab.locator("[data-waitlist-form-fields][aria-busy]").waitFor();
+    await tab.waitForTimeout(300);
+    await tab.clock.runFor(15_500);
+    await tab.locator("[data-waitlist-form-error]:not([hidden])").waitFor();
+    await submit.click();
+    await tab.locator("[data-waitlist-form-success]:not([hidden])").waitFor();
+    assert.equal(posts.length, 2);
+    assert.deepEqual(posts[1], posts[0]);
   } finally {
     await ctx.close();
   }
@@ -1268,6 +1316,8 @@ try {
             const body = route.request().postDataJSON();
             waitlistKeepPosts.push(body);
             if (waitlistKeepPosts.length === 1) {
+              // Long enough for React to render the submitting state.
+              await new Promise((resolve) => setTimeout(resolve, 300));
               await route.fulfill({
                 status: 500,
                 contentType: "application/json",
@@ -1291,12 +1341,15 @@ try {
         await waitlistKeepPage
           .locator("#waitlist-email")
           .fill("ada@example.com");
+        await waitlistKeepPage.locator("#waitlist-company").fill("Lovelace");
         await waitlistKeepPage.locator("#waitlist-consent").check();
+        await waitlistKeepPage.locator("#waitlist-marketing").check();
         await waitlistKeepPage.waitForFunction(
           () =>
             !document.querySelector("[data-waitlist-form-submit]")?.disabled,
         );
-        await waitlistKeepPage.locator("[data-waitlist-form-submit]").click();
+        // Enter on a checkbox keeps the focus in the fields during the request.
+        await waitlistKeepPage.locator("#waitlist-consent").press("Enter");
         await waitlistKeepPage.waitForSelector(
           "[data-waitlist-form-error]:not([hidden])",
         );
@@ -1313,14 +1366,9 @@ try {
           "[data-waitlist-form-success]:not([hidden])",
         );
         assert.equal(waitlistKeepPosts.length, 2);
-        assert.equal(
-          waitlistKeepPosts[0].submissionId,
-          waitlistKeepPosts[1].submissionId,
-        );
-        assert.equal(
-          waitlistKeepPosts[0].turnstileToken,
-          waitlistKeepPosts[1].turnstileToken,
-        );
+        assert.equal(waitlistKeepPosts[0].marketingOptIn, true);
+        // The same values, submissionId and Turnstile token.
+        assert.deepEqual(waitlistKeepPosts[1], waitlistKeepPosts[0]);
       } finally {
         await waitlistKeepContext.close();
       }
@@ -1357,6 +1405,7 @@ try {
 
     await assertDoubleSubmitPostsOnce("contact");
     await assertDoubleSubmitPostsOnce("waitlist");
+    await assertWaitlistRetriesAfterTimeout();
     await assertHungTurnstileTimesOut();
 
     console.log("lead-forms: ok");
