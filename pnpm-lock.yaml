@@ -21,8 +21,8 @@ importers:
         specifier: ^5.9.1
         version: 5.9.2(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       '@singleton-sd/analytics-kit':
-        specifier: 0.2.3
-        version: 0.2.3
+        specifier: 0.4.0
+        version: 0.4.0
       '@singleton-sd/tokens':
         specifier: 1.8.0
         version: 1.8.0
@@ -1002,8 +1002,8 @@ packages:
   '@shikijs/vscode-textmate@10.1.0':
     resolution: {integrity: sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ==}
 
-  '@singleton-sd/analytics-kit@0.2.3':
-    resolution: {integrity: sha512-uKkpPjT1F1D/9deU7ojvkfOQYrfYRhAMt13d6+i2miq1lUCb2E4oKf8/ayCmiTUwscO0dw+wi3C24l1VKnJ/Og==, tarball: https://registry.npmjs.org/@singleton-sd/analytics-kit/-/analytics-kit-0.2.3.tgz}
+  '@singleton-sd/analytics-kit@0.4.0':
+    resolution: {integrity: sha512-NIeQURp2kJX/HuKU8k2vl1mAJwKb9Hcnu4JCD4SHu3l3Bp+6squNy2ClOli4imL2T4LTlwFiK4i3PbDne3BKXQ==, tarball: https://registry.npmjs.org/@singleton-sd/analytics-kit/-/analytics-kit-0.4.0.tgz}
     engines: {node: '>=22.12.0'}
 
   '@singleton-sd/tokens@1.8.0':
@@ -3472,7 +3472,10 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.1.0': {}
 
-  '@singleton-sd/analytics-kit@0.2.3': {}
+  '@singleton-sd/analytics-kit@0.4.0':
+    dependencies:
+      '@grafana/faro-core': 2.16.0
+      '@grafana/faro-web-sdk': 2.16.0
 
   '@singleton-sd/tokens@1.8.0': {}
 
