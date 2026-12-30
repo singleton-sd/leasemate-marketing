@@ -1,7 +1,8 @@
 # AGENTS.md — LeaseMate marketing
 
-This repository is private. Never commit secrets, credentials, customer
-information, or commercially sensitive ClickUp content. The Turnstile site
+This repository is public: anyone can read its code, docs, issues, pull
+requests and CI logs. Never put secrets, credentials, customer information, or
+commercially sensitive ClickUp content in any of them. The Turnstile site
 key is public config and may be committed as an Actions variable name only.
 
 ## Stack and quality gate
