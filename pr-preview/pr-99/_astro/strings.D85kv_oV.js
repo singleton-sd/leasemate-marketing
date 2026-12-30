@@ -1,1 +1,0 @@
-function e(e){return(e?.trim()??``)||void 0}function t(e){return e.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,e=>e.length===2?e:`�`)}function n(n,r){let i=e(n);if(i)return t(i.length<=r?i:i.slice(0,r))}function r(e){return Object.fromEntries(Object.entries(e).filter(([,e])=>e!==void 0))}export{r as n,e as r,n as t};
