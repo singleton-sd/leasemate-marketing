@@ -95,7 +95,7 @@ jobs:
           folder: dist
           clean: true
           clean-exclude: pr-preview
-          # The action force-pushes by default, which drops a preview pushed to
+          # The action force-pushes by default, which drops anything pushed to
           # gh-pages while this job runs. Without it, a rejected push is
           # rebased on the new gh-pages and tried again.
           force: false

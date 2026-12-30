@@ -1,0 +1,35 @@
+# Desktop and mobile screenshots of the pull request against its base, from the
+# org starter (workflow-templates/pages-visual.yml in singleton-sd/.github).
+# Pull requests are not deployed (.github#277): nothing here logs in to a cloud
+# or pushes to gh-pages.
+name: Visual review
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed, labeled, unlabeled]
+
+# A new push cancels the older capture. Label runs each get their own group.
+concurrency:
+  group: ${{ contains(fromJSON('["labeled","unlabeled"]'), github.event.action) && format('visual-label-{0}-{1}', github.event.number, github.run_id) || format('visual-{0}', github.event.number) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    uses: singleton-sd/.github/.github/workflows/pages-visual.yml@v1
+
+  screenshots:
+    needs: visual
+    # Also when the gate fails (it waits for visual-accepted) and on closed,
+    # which removes the images.
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: write # stores the images on refs/visual/, never on gh-pages
+      pull-requests: write
+    uses: singleton-sd/.github/.github/workflows/pages-visual-images.yml@v1

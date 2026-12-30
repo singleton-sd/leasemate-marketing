@@ -173,7 +173,8 @@ test("chatwoot website token is not hardcoded in source", async () => {
     "src/layouts/BaseLayout.astro",
     ".env.example",
     ".github/workflows/pages.yml",
-    ".github/workflows/preview.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/visual.yml",
     "docs/deployment.md",
     "README.md",
   ];

@@ -5,50 +5,38 @@ published from the root of the `gh-pages` branch to:
 
 <https://leasemate.singletonsd.com>
 
-In-repository pull requests run the complete build gate and publish beneath
-`https://leasemate.singletonsd.com/pr-preview/pr-<number>/`. The preview
-workflow:
+## Pull requests
 
-1. Posts a **sticky PR comment** with the live preview link
-2. Puts a managed **Preview** section at the **top** of the PR body
-3. Runs `pnpm test:a11y` against the `/` PR build (home, features, pricing, contact, waitlist, privacy, terms, 404)
-4. Captures Playwright full-page screenshots (desktop 1440, mobile 390, and 375) for every built HTML route, plus hover/focus, open mobile nav, and
-   contact and waitlist form states (flag on only in the screenshot harness). Compares
-   each default route **and each interaction state** to a **build of the PR base SHA**, and hosts a report
-   at `…/pr-<number>/visual/`
-5. Runs a required **`visual-review`** status check that **fails** when any
-   route is `changed` or `new` vs that base build. New routes still capture
-   the baseline `404` page as “before” when a baseline dist exists. The first
-   PR against an empty `main` skips the local baseline (`VISUAL_SKIP_BASE=1`)
-   because `main` has no `package.json`.
-6. Removes the preview deploy and hides the sticky comment when the PR closes
+Pull requests are not deployed (singleton-sd/.github#277). Jobs that run their
+code have a read-only token, never read App Configuration and have no cloud
+login. The browser checks use public test values. The shared builds use the
+public `PUBLIC_LEAD_INTAKE_ENABLED` and `PUBLIC_TURNSTILE_SITE_KEY` variables of
+the repository and the organisation, so do not delete those.
 
-Pull requests from forks are not given write access to publish.
+- `ci.yml` builds the site and runs the SEO, accessibility, lead form, Chatwoot
+  and Umami checks, then SEO and accessibility again with lead intake on.
+- `visual.yml` calls the shared `pages-visual.yml@v1`. It builds the pull request
+  and its base, and compares full-page screenshots (desktop 1440, mobile 390
+  and 375) of every built page **and each interaction state**: hover and focus,
+  the open mobile menu, and the contact and waitlist form states.
+- `pages-visual-images.yml@v1` shows the screenshots in a pull request comment. It
+  keeps them on a `refs/visual/` ref, not on `gh-pages`. It is the only pull
+  request job that can write to the repository, and it runs no pull request code.
 
-Build, tests, and visual capture run with `contents: read` and
-`persist-credentials: false`. A separate deploy job downloads the `dist`
-artifact and pushes it to gh-pages with a job-scoped `GITHUB_TOKEN`
-(`contents: write` on the deploy and cleanup preview jobs only). A
-pull_request run cannot use the main-only release App credential, so PR
-previews use this narrow exception (singleton-sd/.github#110). The deploy job
-runs no install or build steps on PR code.
-
-A label-triggered **`visual-review`** run still downloads the visual artifact
-for the current PR head and fails unless `manifest.headSha` matches that head
-and `manifest.capturedAt` is older than the label.
+To see a page live, run `pnpm dev`.
 
 ## Visual review and accept
 
-1. Open the sticky **Preview** comment → **Open visual report**
-2. If **`visual-review`** is red, review base / PR / diff
-3. When the changes are intentional, add the **`visual-accepted`** label
-4. A thin workflow run clears **`visual-review`** automatically (no rebuild)
-   only if the reviewed artifact is for the current head SHA
-5. The label only counts for screenshots taken before it was added. After a new
-   push or a full re-run with visual changes, review the new report, then remove
-   the label and add it again
-6. Wait for the sticky comment to link the new report before you add the label. A
-   label added after the screenshots but before that comment still counts
+1. Look at the screenshots in the pull request comment. The full report (base,
+   PR and diff) is the run artifact that the comment links.
+2. **`visual / visual-review`** fails when a page is changed or new.
+3. If the changes are intentional, add the **`visual-accepted`** label. The check
+   runs again and clears, with no rebuild.
+4. The label only counts for a report that was finished before it was added. After
+   a new push with visual changes, review the new report, then remove the label
+   and add it again.
+
+`AGENTS.md` says when an agent may add the label.
 
 ## One-time GitHub Pages configuration
 
@@ -58,21 +46,20 @@ The production build includes a matching `CNAME` file so branch deployments
 retain the custom domain.
 
 GitHub Pages from the `gh-pages` branch runs Jekyll, which hides paths that
-start with `_` (including Astro's `/_astro/` assets). Production and preview
-builds include an empty `.nojekyll` so those files are served.
+start with `_` (including Astro's `/_astro/` assets). The build includes
+an empty `.nojekyll` so those files are served.
 
-Workflow `GITHUB_TOKEN` defaults to read-only; only the PR preview deploy and
-cleanup jobs raise it to `contents: write`. Production Pages deploys mint the
-singleton-release GitHub App token.
+Only the production deploy writes to `gh-pages`, with a singleton-release GitHub
+App token.
 
 GitHub provisions the TLS certificate after DNS resolves. Enable **Enforce
 HTTPS** only after the certificate is available.
 
 A production deploy deletes files on `gh-pages` that are not in the build, except
-`pr-preview/`. So anything that must stay on the site, such as `CNAME`,
-`.nojekyll` or `admin/`, belongs in `public/`; never commit it to `gh-pages`
-directly. The deploy does not force-push: if a preview is pushed at the same
-time, the deploy is rebased on it and pushed again, up to three attempts in
+`pr-preview/`, which holds old previews and is removed later. So anything that must
+stay on the site, such as `CNAME`, `.nojekyll` or `admin/`, belongs in `public/`;
+never commit it to `gh-pages` directly. The deploy does not force-push: if something else is pushed at the
+same time, the deploy is rebased on it and pushed again, up to three attempts in
 total. The job then checks that its commit is on `gh-pages`, and fails if not.
 
 Do not change DNS from this repository. Singleton Server adds a Route 53
@@ -80,7 +67,7 @@ CNAME to `singleton-sd.github.io` only after Pato OKs.
 
 ## Build-time PUBLIC_* settings (Azure App Configuration)
 
-Preview and production builds read non-secret `PUBLIC_*` keys from the Azure
+Production builds read non-secret `PUBLIC_*` keys from the Azure
 App Configuration store `ssd-global-appcs-build-prod-ae` over GitHub OIDC
 (ADR-010) through `singleton-sd/.github` `pages-build-app-config.yml`
 (pinned at floating `@v1`) and `actions/app-config-read@v1`. Unlabeled keys are the
