@@ -5,6 +5,7 @@ import { buildLeadRequest, get, trackEvent } from "@singleton-sd/analytics-kit";
 import {
   LEAD_PRODUCT,
   LEAD_SOURCE_SITE,
+  LEAD_VERIFICATION_REFRESHED,
   LEAD_WAITLIST_FEATURE,
   leadAttemptFingerprint,
   leadRetryDisposition,
@@ -192,7 +193,7 @@ export default function WaitlistFormIsland({
     fingerprintRef.current = fingerprint;
     if (next.rotated) {
       turnstileRef.current?.reset();
-      dispatch({ type: "resetError" });
+      dispatch({ type: "error", message: LEAD_VERIFICATION_REFRESHED });
       return;
     }
 
