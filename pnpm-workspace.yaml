@@ -6,3 +6,7 @@ minimumReleaseAgeExclude:
   - "@astrojs/markdown-satteri@0.3.6"
   - astro@7.2.3
   - "@singleton-sd/analytics-kit@0.4.3"
+overrides:
+  # The version that analytics-kit is tested with. The OpenTelemetry
+  # packages under Faro need a version below 1.10.
+  "@opentelemetry/api": 1.9.0
