@@ -60,7 +60,8 @@ A production deploy deletes files on `gh-pages` that are not in the build, excep
 stay on the site, such as `CNAME`, `.nojekyll` or `admin/`, belongs in `public/`;
 never commit it to `gh-pages` directly. The deploy does not force-push: if something else is pushed at the
 same time, the deploy is rebased on it and pushed again, up to three attempts in
-total. The job then checks that its commit is on `gh-pages`, and fails if not.
+total. If the deploy made a commit, the job then checks that this commit is on
+`gh-pages`, and fails if not.
 
 Do not change DNS from this repository. Singleton Server adds a Route 53
 CNAME to `singleton-sd.github.io` only after Pato OKs.
