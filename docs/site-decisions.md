@@ -14,7 +14,7 @@ Pato, 14 Nov 2026, recorded on issues #62 and #63:
 | Stack   | Astro, Tailwind, `@singleton-sd/tokens` and a Git-based CMS                                             |
 | Hosting | GitHub Pages                                                                                            |
 | Leads   | Contact and waitlist forms POST to `https://api.singletonsd.com/v1/leads`, which passes them to the CRM |
-| Pricing | A placeholder until prices are agreed                                                                   |
+| Pricing | Stays a placeholder                                                                                     |
 
 The CMS started as Decap and has been Sveltia since #80.
 
@@ -52,10 +52,11 @@ failure reports, the trust strip and the rent calculator.
 
 ## Who reviews
 
-| Change                                                  | Reviewer                                                                           |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Flagged visual changes in a PR that touches site source | A person, through the visual report and the `visual-accepted` label (`AGENTS.md`)  |
-| Product claims and pricing                              | The product owner, Pato                                                            |
-| Privacy notice and terms                                | A Victorian tenancy lawyer, before the drafts come into force                      |
-| Waitlist privacy notice                                 | LeaseMate product and Legal Counsel (#54)                                          |
-| Screens and flows                                       | TODO: no named design reviewer yet; designs are in `singleton-sd/leasemate-design` |
+| Change                                                  | Reviewer                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Flagged visual changes in a PR that touches site source | A person, through the visual report and the `visual-accepted` label (`AGENTS.md`) |
+| Pricing                                                 | The product owner, Pato                                                           |
+| Product claims                                          | Not named yet: #103                                                               |
+| Privacy notice and terms                                | A Victorian tenancy lawyer, before the drafts come into force                     |
+| Waitlist privacy notice                                 | LeaseMate product and Legal Counsel (#54)                                         |
+| Screens and flows                                       | Not named yet: #103                                                               |
