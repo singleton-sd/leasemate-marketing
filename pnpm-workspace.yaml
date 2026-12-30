@@ -7,6 +7,10 @@ minimumReleaseAgeExclude:
   - astro@7.2.3
   - "@singleton-sd/analytics-kit@0.4.3"
 overrides:
+  # svgo 4.1 asks for older majors, which have open advisories. Remove both lines
+  # once it asks for these itself.
+  "svgo>css-select": ^7.0.0
+  "svgo>css-what": ^8.1.0
   # The version that analytics-kit is tested with. The OpenTelemetry
-  # packages under Faro need a version below 1.10.
+  # packages under Faro need a version below 1.10. Remove it once they accept 1.10.
   "@opentelemetry/api": 1.9.0
