@@ -60,7 +60,15 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   // The action's default is true, which overwrites a preview pushed meanwhile.
   assert.match(workflow, /^ {10}force: false$/m);
   assert.match(workflow, /name: Check the deploy landed/);
-  assert.match(workflow, /grep -qF "@\$GITHUB_SHA"/);
+  // Both name the run: the commit alone also matches an earlier deploy of it.
+  assert.match(
+    workflow,
+    /^ {10}commit-message:.*\(run \$\{\{ github\.run_id \}\}\.\$\{\{ github\.run_attempt \}\}\)$/m,
+  );
+  assert.match(
+    workflow,
+    /grep -qF "\(run \$GITHUB_RUN_ID\.\$GITHUB_RUN_ATTEMPT\)"/,
+  );
   assert.doesNotMatch(workflow, /secrets\.(?!RELEASE_APP_PRIVATE_KEY)/);
   assert.doesNotMatch(workflow, /secrets\.GITHUB_TOKEN/);
   assert.doesNotMatch(workflow, /token:\s*\$\{\{\s*github\.token\s*\}\}/);
