@@ -153,6 +153,10 @@ export function leadAttemptFingerprint(
   });
 }
 
+/** Shown when an edited form gets a new id, which needs a new Turnstile token. */
+export const LEAD_VERIFICATION_REFRESHED =
+  "Your details changed, so we refreshed the verification check. Please submit again.";
+
 /**
  * Keep the same submissionId across retries of the same payload so job-kit
  * can treat it as the jobId / Turnstile idempotency key. Mint a new id only

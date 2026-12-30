@@ -18,6 +18,7 @@ import {
 } from "../lib/contact-form-schema";
 import { stripPiiQueryParams } from "../lib/form-query-sync";
 import {
+  LEAD_VERIFICATION_REFRESHED,
   buildLeadRequest,
   leadAttemptFingerprint,
   leadRetryDisposition,
@@ -234,7 +235,7 @@ export default function ContactFormIsland({
     fingerprintRef.current = fingerprint;
     if (next.rotated) {
       turnstileRef.current?.reset();
-      dispatch({ type: "resetError" });
+      dispatch({ type: "error", message: LEAD_VERIFICATION_REFRESHED });
       return;
     }
 
