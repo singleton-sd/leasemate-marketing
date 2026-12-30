@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -57,6 +57,18 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   );
   assert.match(workflow, /branch:\s*gh-pages/);
   assert.match(workflow, /clean-exclude:\s*pr-preview/);
+  // The action's default is true, which overwrites a preview pushed meanwhile.
+  assert.match(workflow, /^ {10}force: false$/m);
+  assert.match(workflow, /name: Check the deploy landed/);
+  // Both name the run: the commit alone also matches an earlier deploy of it.
+  assert.match(
+    workflow,
+    /^ {10}commit-message:.*\(run \$\{\{ github\.run_id \}\}\.\$\{\{ github\.run_attempt \}\}\)$/m,
+  );
+  assert.match(
+    workflow,
+    /grep -qF "\(run \$GITHUB_RUN_ID\.\$GITHUB_RUN_ATTEMPT\)"/,
+  );
   assert.doesNotMatch(workflow, /secrets\.(?!RELEASE_APP_PRIVATE_KEY)/);
   assert.doesNotMatch(workflow, /secrets\.GITHUB_TOKEN/);
   assert.doesNotMatch(workflow, /token:\s*\$\{\{\s*github\.token\s*\}\}/);
@@ -300,6 +312,14 @@ test("Pages push jobs check out a git workspace before JamesIves or pr-preview",
 test("Pages branch includes the production custom domain", async () => {
   const cname = await readFile(new URL("public/CNAME", root), "utf8");
   assert.equal(cname.trim(), "leasemate.singletonsd.com");
+});
+
+test("the build output holds everything the deploy must not delete", async () => {
+  // `clean: true` removes gh-pages files that are not in dist, except
+  // pr-preview. Astro copies public/ into dist as it is.
+  for (const file of [".nojekyll", "CNAME", "admin/index.html"]) {
+    await access(new URL(`public/${file}`, root));
+  }
 });
 
 test("Route 53 documentation names the expected CNAME target", async () => {

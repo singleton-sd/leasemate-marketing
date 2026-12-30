@@ -68,6 +68,14 @@ singleton-release GitHub App token.
 GitHub provisions the TLS certificate after DNS resolves. Enable **Enforce
 HTTPS** only after the certificate is available.
 
+A production deploy deletes files on `gh-pages` that are not in the build, except
+`pr-preview/`. So anything that must stay on the site, such as `CNAME`,
+`.nojekyll` or `admin/`, belongs in `public/`; never commit it to `gh-pages`
+directly. The deploy does not force-push: if a preview is pushed at the same
+time, the deploy is rebased on it and pushed again, up to three attempts in
+total. The job then checks that the commit of this run is on `gh-pages`, and fails
+if not.
+
 Do not change DNS from this repository. Singleton Server adds a Route 53
 CNAME to `singleton-sd.github.io` only after Pato OKs.
 

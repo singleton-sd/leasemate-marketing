@@ -87,6 +87,7 @@ jobs:
           repositories: leasemate-marketing
           permission-contents: write
       - name: Deploy production site
+        id: deploy
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -94,3 +95,26 @@ jobs:
           folder: dist
           clean: true
           clean-exclude: pr-preview
+          # The action force-pushes by default, which drops a preview pushed to
+          # gh-pages while this job runs. Without it, a rejected push is
+          # rebased on the new gh-pages and tried again.
+          force: false
+          # Names this run, so the next step can tell it from an earlier deploy
+          # of the same commit.
+          commit-message: Deploy ${{ github.sha }} (run ${{ github.run_id }}.${{ github.run_attempt }})
+      # Without force, the action can report a failed push (a server error, say)
+      # as a success, so check that the deploy commit is on gh-pages.
+      - name: Check the deploy landed
+        if: steps.deploy.outputs.deployment-status == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          for _ in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/commits?sha=gh-pages&per_page=30" \
+              --jq '.[].commit.message' | grep -qF "(run $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT)"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::No gh-pages commit for this run. The push failed; run this job again."
+          exit 1
