@@ -19,20 +19,23 @@ type TurnstileWidgetProps = {
   siteKey: string;
   onToken: (token: string | null) => void;
   onError?: (message: string) => void;
+  onLoadFailed?: () => void;
 };
 
 function TurnstileWidgetInner(
-  { siteKey, onToken, onError }: TurnstileWidgetProps,
+  { siteKey, onToken, onError, onLoadFailed }: TurnstileWidgetProps,
   ref: ForwardedRef<TurnstileWidgetHandle>,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const onErrorRef = useRef(onError);
+  const onLoadFailedRef = useRef(onLoadFailed);
   const [retryNonce, setRetryNonce] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   onTokenRef.current = onToken;
   onErrorRef.current = onError;
+  onLoadFailedRef.current = onLoadFailed;
 
   useImperativeHandle(ref, () => ({
     reset() {
@@ -49,6 +52,13 @@ function TurnstileWidgetInner(
     const host = hostRef.current;
     if (!host || !siteKey) return undefined;
 
+    const failLoad = () => {
+      onTokenRef.current(null);
+      setLoadFailed(true);
+      onErrorRef.current?.(TURNSTILE_LOAD_ERROR);
+      onLoadFailedRef.current?.();
+    };
+
     void loadTurnstile()
       .then((api) => {
         if (cancelled || !hostRef.current) return;
@@ -61,16 +71,11 @@ function TurnstileWidgetInner(
           });
           onErrorRef.current?.("");
         } catch {
-          onTokenRef.current(null);
-          setLoadFailed(true);
-          onErrorRef.current?.(TURNSTILE_LOAD_ERROR);
+          failLoad();
         }
       })
       .catch(() => {
-        if (cancelled) return;
-        onTokenRef.current(null);
-        setLoadFailed(true);
-        onErrorRef.current?.(TURNSTILE_LOAD_ERROR);
+        if (!cancelled) failLoad();
       });
 
     return () => {

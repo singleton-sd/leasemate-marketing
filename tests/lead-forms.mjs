@@ -59,6 +59,10 @@ window.turnstile = {
 };
 `;
 
+// Baked into both builds, so that no test can reach the real collector.
+const FARO_COLLECTOR_URL = "https://faro.example.test/collect/lead-forms";
+const FARO_APP_NAME = "lead-forms-test";
+
 function contentTypeForPath(pathname) {
   if (pathname.endsWith(".html")) return "text/html; charset=utf-8";
   if (pathname.endsWith(".css")) return "text/css; charset=utf-8";
@@ -248,6 +252,8 @@ function ensureLeadFormsDist(enabled) {
         PUBLIC_LEAD_INTAKE_ENABLED: enabled ? "true" : "false",
         PUBLIC_TURNSTILE_SITE_KEY:
           process.env.PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA",
+        PUBLIC_FARO_COLLECTOR_URL: FARO_COLLECTOR_URL,
+        PUBLIC_FARO_APP_NAME: FARO_APP_NAME,
       },
       stdio: "inherit",
     },
@@ -271,13 +277,18 @@ const origin = `http://127.0.0.1:${leadOnPort}`;
 
 const browser = await chromium.launch();
 // Failed submits report to Faro. Tests must not reach the real collector.
+const realCollectorCalls = [];
 const newContext = browser.newContext.bind(browser);
 browser.newContext = async (options) => {
   const created = await newContext(options);
   await created.route(
     (url) => url.hostname.endsWith(".grafana.net"),
-    (route) => route.abort(),
+    (route) => {
+      realCollectorCalls.push(route.request().url());
+      return route.abort();
+    },
   );
+  await created.route(FARO_COLLECTOR_URL, (route) => route.abort());
   return created;
 };
 const context = await browser.newContext();
@@ -463,6 +474,207 @@ async function assertWaitlistRetriesAfterTimeout() {
   } finally {
     await ctx.close();
   }
+}
+
+/**
+ * Opens a page of the built site with a fake collector. `turnstile` is the body
+ * of the Turnstile script, or null when the script is blocked.
+ */
+async function openReportingPage(url, { turnstile }) {
+  const ctx = await browser.newContext();
+  const payloads = [];
+  await ctx.route(/^https:\/\/[^/]*singletonsd\.com\//, async (route) => {
+    const { hostname, pathname } = new URL(route.request().url());
+    const file = pathname.replace(/^\/pr-preview\/[^/]+/, "");
+    if (hostname !== "leasemate.singletonsd.com") return route.abort();
+    await route.fulfill({
+      response: await route.fetch({ url: `${origin}${file}` }),
+    });
+  });
+  await ctx.route("https://challenges.cloudflare.com/**", (route) =>
+    turnstile === null
+      ? route.abort("failed")
+      : route.fulfill({
+          contentType: "application/javascript",
+          body: turnstile,
+        }),
+  );
+  await ctx.route(FARO_COLLECTOR_URL, async (route) => {
+    payloads.push(route.request().postDataJSON());
+    await route.fulfill({ status: 202, body: "" });
+  });
+  const tab = await ctx.newPage();
+  tab.setDefaultTimeout(10_000);
+  await tab.goto(url, { waitUntil: "load" });
+
+  const failures = () =>
+    payloads
+      .flatMap((payload) => payload.events ?? [])
+      .filter((event) => !event.name.startsWith("session_"))
+      .map((event) => [event.name, event.attributes]);
+  return {
+    ctx,
+    tab,
+    payloads,
+    /** The failure events so far, after time for an unwanted extra one. */
+    async settledFailures(count) {
+      const deadline = Date.now() + 10_000;
+      while (failures().length < count && Date.now() < deadline) {
+        await tab.waitForTimeout(50);
+      }
+      await tab.waitForTimeout(600);
+      return failures();
+    },
+  };
+}
+
+async function fillLeadForm(tab, form) {
+  await tab.locator(`#${form}-name`).fill("Ada Lovelace");
+  await tab.locator(`#${form}-email`).fill("ada@example.com");
+  if (form === "contact") {
+    await tab.locator("#contact-company").fill("Example House");
+    await tab.locator("#contact-role").selectOption("House owner");
+    await tab.locator("#contact-message").fill("A question about a lease.");
+  }
+  await tab.locator(`#${form}-consent`).check();
+}
+
+/** Each failed request sends one event, with the right environment and no PII. */
+async function assertFailedSubmitsReportOnce() {
+  const site = "https://leasemate.singletonsd.com";
+  const query = "?email=ada%40example.com&utm_source=ig#frag";
+  await Promise.all(
+    [
+      ["waitlist", site, "production"],
+      ["contact", `${site}/pr-preview/pr-1`, "preview"],
+      ["waitlist", origin, "dev"],
+    ].map(async ([form, base, environment]) => {
+      const pageUrl = `${base}/${form}/`;
+      const { ctx, tab, payloads, settledFailures } = await openReportingPage(
+        `${pageUrl}${query}`,
+        {
+          turnstile: TURNSTILE_STUB_SCRIPT.replace(
+            "reset() {}",
+            "reset() { queueMicrotask(() => window.__token()); }",
+          ).replace(
+            "queueMicrotask(() =>",
+            "window.__token = () => options.callback('test-turnstile-token'); queueMicrotask(() =>",
+          ),
+        },
+      );
+      try {
+        const answers = [
+          [422, "payload_invalid", "validation"],
+          [500, "upstream", "server"],
+          [500, "upstream", "server"],
+          [403, "turnstile_failed", "turnstile"],
+          [429, "rate_limited", "rate_limit"],
+          // No answer at all, as with a CORS block.
+          [0, "", "network"],
+        ];
+        let posts = 0;
+        await tab.route(
+          "https://api.singletonsd.com/v1/leads",
+          async (route) => {
+            const [status, error] = answers[posts];
+            posts += 1;
+            if (status === 0) return route.abort("failed");
+            await route.fulfill({
+              status,
+              contentType: "application/json",
+              body: JSON.stringify({ error }),
+            });
+          },
+        );
+        await fillLeadForm(tab, form);
+        for (let sent = 1; sent <= answers.length; sent += 1) {
+          await tab
+            .locator(`[data-${form}-form-submit]:not([disabled])`)
+            .click();
+          assert.equal((await settledFailures(sent)).length, sent);
+        }
+        assert.equal(posts, answers.length);
+        assert.deepEqual(
+          await settledFailures(answers.length),
+          answers.map(([status, , kind]) => [
+            `${form}_submit_failed`,
+            { kind, page: `leasemate-${form}`, status: String(status) },
+          ]),
+        );
+        const sessionStarts = payloads
+          .flatMap((payload) => payload.events ?? [])
+          .filter((event) => event.name === "session_start");
+        assert.ok(sessionStarts.length <= 1, "at most one session_start");
+        for (const { meta } of payloads) {
+          assert.equal(meta.app.name, FARO_APP_NAME);
+          assert.equal(meta.app.environment, environment);
+          assert.equal(meta.page.url, pageUrl);
+        }
+        assert.doesNotMatch(
+          JSON.stringify(payloads),
+          /ada|lovelace|example\.com|example house|a lease|utm_source|test-turnstile-token/i,
+        );
+        assert.equal(await tab.evaluate(() => "faro" in window), false);
+      } finally {
+        await ctx.close();
+      }
+    }),
+  );
+}
+
+/** A widget that never loads is reported once per page load. */
+async function assertTurnstileFailuresReportOnce() {
+  const turnstileEvent = (form) => [
+    `${form}_submit_failed`,
+    { kind: "turnstile", page: `leasemate-${form}`, status: "0" },
+  ];
+  // The button is disabled without a token, so this skips it.
+  const forceSubmit = async (tab, form) => {
+    await fillLeadForm(tab, form);
+    await tab
+      .locator(`[data-${form}-form-fields]`)
+      .evaluate((element) => element.requestSubmit());
+    await tab.getByText("Please complete the verification check.").waitFor();
+  };
+  await Promise.all(
+    ["waitlist", "contact"].flatMap((form) => [
+      (async () => {
+        const { ctx, tab, settledFailures } = await openReportingPage(
+          `${origin}/${form}/`,
+          { turnstile: null },
+        );
+        try {
+          assert.deepEqual(await settledFailures(1), [turnstileEvent(form)]);
+          await tab.locator("[data-lead-turnstile-retry]").click();
+          await tab.locator("[data-lead-turnstile-retry]").waitFor();
+          await forceSubmit(tab, form);
+          assert.equal((await settledFailures(1)).length, 1, "still one");
+          await tab.reload();
+          assert.equal((await settledFailures(2)).length, 2, "a new page load");
+        } finally {
+          await ctx.close();
+        }
+      })(),
+      (async () => {
+        // Loaded, but it never gives a token.
+        const { ctx, tab, settledFailures } = await openReportingPage(
+          `${origin}/${form}/`,
+          {
+            turnstile:
+              "window.turnstile = { render: () => 'w', reset() {}, remove() {} };",
+          },
+        );
+        try {
+          assert.deepEqual(await settledFailures(0), []);
+          await forceSubmit(tab, form);
+          const expected = form === "waitlist" ? [turnstileEvent(form)] : [];
+          assert.deepEqual(await settledFailures(expected.length), expected);
+        } finally {
+          await ctx.close();
+        }
+      })(),
+    ]),
+  );
 }
 
 /** A script request that never answers must end in the retry button. */
@@ -1407,6 +1619,9 @@ try {
     await assertDoubleSubmitPostsOnce("waitlist");
     await assertWaitlistRetriesAfterTimeout();
     await assertHungTurnstileTimesOut();
+    await assertFailedSubmitsReportOnce();
+    await assertTurnstileFailuresReportOnce();
+    assert.deepEqual(realCollectorCalls, []);
 
     console.log("lead-forms: ok");
   }

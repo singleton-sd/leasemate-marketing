@@ -27,11 +27,9 @@ import {
   submitLeadRequest,
 } from "../lib/lead-intake";
 import {
-  CONTACT_FARO_PAGE,
-  CONTACT_SUBMIT_FAILED_EVENT,
-  mapFailKind,
-  reportFormSubmitFailed,
-} from "../lib/faro";
+  reportSubmitFailed,
+  reportTurnstileLoadFailed,
+} from "../lib/faro-config";
 import { useZodFormQuerySync } from "../hooks/useZodFormQuerySync";
 import { useSingleFlight } from "../hooks/useSingleFlight";
 import {
@@ -265,12 +263,7 @@ export default function ContactFormIsland({
     }
 
     const disposition = leadRetryDisposition(result);
-    reportFormSubmitFailed(
-      CONTACT_SUBMIT_FAILED_EVENT,
-      mapFailKind(result),
-      CONTACT_FARO_PAGE,
-      result.status,
-    );
+    reportSubmitFailed("contact", result);
     if (disposition.rotateSubmissionId) {
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
@@ -458,6 +451,7 @@ export default function ContactFormIsland({
               siteKey={siteKey}
               onToken={setTurnstileToken}
               onError={setTurnstileError}
+              onLoadFailed={() => reportTurnstileLoadFailed("contact")}
             />
           ) : null}
           <p className="contact-form__privacy">

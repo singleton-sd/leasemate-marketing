@@ -50,9 +50,10 @@ const INBOUND_PII_PARAM_SET: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Drop inbound PII from the current URL if present: the form field names plus
- * everything the analytics-kit before-send hook strips (its key list, any key
- * case, and any value with an `@`). Other params (UTMs, role) and the hash stay.
+ * Drop inbound PII from the current URL if present: the form field names, the
+ * analytics-kit key list in any case, and any value with an `@`. The kit also
+ * drops spellings such as `firstName` before it sends a URL. Other params (UTMs,
+ * role) and the hash stay.
  */
 export function stripPiiQueryParams(): void {
   syncLocationSearch((params) => {
