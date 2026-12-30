@@ -17,7 +17,7 @@ import { assertNoContactPii } from "./pii-url-assert.mjs";
 
 const WAITLIST_UTM_URL =
   "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
-const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-11-29c";
+const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2026-12-31";
 const leadRequestSchema = JSON.parse(
   await readFile(
     new URL("./fixtures/lead-request.draft7.json", import.meta.url),
@@ -1133,7 +1133,7 @@ try {
         assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
         assert.equal(
           sent.consentTextVersion,
-          "leasemate-waitlist-notice-2026-11-29c",
+          "leasemate-waitlist-notice-2026-12-31",
         );
         assert.equal(sent.marketingOptIn, false);
         assertWaitlistPostKeys(sent);

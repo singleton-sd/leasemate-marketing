@@ -2,12 +2,12 @@
 template: waitlist-privacy
 title: "LeaseMate Waitlist Privacy Notice"
 description: "How LeaseMate uses the details you give when you join the waitlist, including early-access and optional marketing emails."
-updated: "29 November 2026"
+updated: "31 December 2026"
 ---
 
 # LeaseMate Waitlist Privacy Notice
 
-**Last updated:** 29 November 2026
+**Last updated:** 31 December 2026
 
 ## Who we are
 
@@ -21,6 +21,10 @@ If you do not give your name, email address and the required consent, you cannot
 
 If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia.
 
+We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and contact details from page addresses before they are sent.
+
+If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed.
+
 ## Why we collect it
 
 We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. It tells you who we are and includes an unsubscribe link. You do not need to tick the optional box to receive it.
@@ -29,7 +33,7 @@ Joining the waitlist also entitles you to a founding member discount: your first
 
 If you tick the optional box (unticked by default), we will also email occasional news, tips and offers about LeaseMate until you unsubscribe. Those emails identify us by our legal name and ABN, tell you how to contact us, and include an unsubscribe link. You can also reply "unsubscribe" or email support@leasemate.singletonsd.com.
 
-We use the link or post that brought you here to understand how people found the waitlist. We use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
+We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and reporting form errors, as described above, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
 
 ## Who we share with, and overseas disclosure
 
@@ -38,6 +42,8 @@ We store waitlist sign-ups in Twenty, which we host ourselves on an Oracle Cloud
 Forward Email sends our emails and processes them outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
 
 Cloudflare's privacy policy says it primarily stores information in the United States and the European Economic Area, and may transfer and access it from other countries in which the Cloudflare Group has operations. Turnstile's own addendum does not list countries, so this is taken from Cloudflare's main privacy policy.
+
+Grafana Cloud, a third-party provider, receives the error reports described above and stores them in Australia.
 
 Before we disclose personal information to an overseas recipient, we take reasonable steps to make sure the recipient handles it in a way consistent with the Australian Privacy Principles, as required by APP 8.
 

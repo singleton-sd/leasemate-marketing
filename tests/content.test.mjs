@@ -207,7 +207,10 @@ test("waitlist privacy notice is published without a draft banner", async () => 
   assert.doesNotMatch(content, /^draft:\s*true$/m);
   assert.doesNotMatch(content, /DRAFT — not in force/);
   assert.match(content, /# LeaseMate Waitlist Privacy Notice/);
-  assert.match(content, /\*\*Last updated:\*\* 29 November 2026/);
+  assert.match(content, /\*\*Last updated:\*\* 31 December 2026/);
+  // Both run on the live site, so the notice must name them (#54).
+  assert.match(content, /We use Umami, which we host ourselves/);
+  assert.match(content, /error report to Grafana Cloud/);
   assert.match(
     content,
     /Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, counted in calendar months/,

@@ -2,7 +2,7 @@
 template: privacy
 title: "Privacy Policy"
 description: "How LeaseMate collects, uses, stores and protects personal information."
-updated: "23 November 2026 (draft)"
+updated: "31 December 2026 (draft)"
 draft: true
 ---
 
@@ -10,7 +10,7 @@ draft: true
 
 # LeaseMate Privacy Policy
 
-**Last updated:** 23 November 2026 (draft)
+**Last updated:** 31 December 2026 (draft)
 
 ## 1. Who we are
 
@@ -67,10 +67,11 @@ If you send a deletion or other privacy request to us directly, we will log it a
 - Information you submit through forms on our website (for example, joining a waitlist or contacting us).
 - Information collected by Cloudflare Turnstile to check that a form is being submitted by a person and not a bot.
 - If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system.
-- [PLACEHOLDER: analytics or cookies used on the marketing site, if any]
+- Visit counts. We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and contact details from page addresses before they are sent.
+- Error reports. If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed.
 - Your email address, if you join the waitlist.
 - A record of what you agreed to on the form (the wording shown, which boxes you ticked, when, and which page), and when you unsubscribe.
-- Which link or post brought you to the form (UTM source, medium, campaign and content).
+- Which link or post brought you to the form (UTM source, medium, campaign and content). We keep this in your browser's storage for up to 90 days.
 - Your IP address and browser details when you submit the form.
 
 We do not intentionally collect sensitive information (such as health or racial information). Please do not include it in LeaseMate unless the law requires it.
@@ -151,6 +152,8 @@ Each customer's data is kept separate. One customer cannot see another customer'
 | Keycloak | Sign-in and account security | Self-hosted by us |
 | Documenso | Electronic signing of contracts | Self-hosted LeaseMate instance; each customer has its own separate team |
 | Chatwoot | Support chat | Self-hosted by us |
+| Umami | Counting visits to our website | Self-hosted by us |
+| Grafana Cloud | Error reports when a website form fails | Third-party provider; stored in Australia |
 | Forward Email | Sending emails (sign-in codes, invitations, notifications) | Third-party provider |
 | Google and Microsoft | Sign-in only, if you choose them | Third-party providers |
 | Cloudflare Turnstile | Bot protection on website forms | Third-party provider |
