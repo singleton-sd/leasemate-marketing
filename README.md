@@ -24,6 +24,9 @@ Run the full local quality gate with `pnpm verify`.
 - Sveltia CMS at `/admin/`
 - GitHub Pages at `leasemate.singletonsd.com`
 
+What was decided for the site, what came from the InkAds template and who
+reviews changes: [`docs/site-decisions.md`](docs/site-decisions.md).
+
 The shared `@singleton-sd/tokens` 1.8.0 package is installed from the
 GitLab npm registry (`@singleton-sd` scope in `.npmrc`). LeaseMate aliases
 (`--lm-*`) in `src/styles/global.css` map to those token roles. Primary
