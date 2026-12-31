@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   assertPreviewDistExcludesProductionUmami,
@@ -119,7 +121,7 @@ test("production dist missing the website id is rejected", () => {
     (dir) => {
       assert.throws(
         () => assertProductionDistIncludesUmami(dir),
-        /production website id/,
+        /production website id.*: found no id/,
       );
     },
   );
@@ -134,8 +136,25 @@ test("production dist with the wrong website id is rejected", () => {
     (dir) => {
       assert.throws(
         () => assertProductionDistIncludesUmami(dir),
-        /production website id/,
+        /production website id.*: found another id, 00000000-/,
       );
     },
   );
+});
+
+test("the script that gates the deploy fails on a build without the id", () => {
+  const script = fileURLToPath(
+    new URL("./umami-production-dist.mjs", import.meta.url),
+  );
+  const run = (chunk) => {
+    let result;
+    withTempDist({ "_astro/UmamiAnalytics.x.js": chunk }, (dir) => {
+      result = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
+    });
+    return result;
+  };
+  assert.equal(run(VALID_PRODUCTION_CHUNK).status, 0);
+  const failed = run(CLEAN_PREVIEW_CHUNK);
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /found no id/);
 });

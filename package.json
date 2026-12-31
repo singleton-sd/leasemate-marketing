@@ -21,6 +21,7 @@
     "test:lead-forms": "node tests/lead-forms.mjs",
     "test:chatwoot": "node --experimental-strip-types tests/chatwoot.mjs",
     "test:umami": "node --experimental-strip-types tests/umami.mjs",
+    "test:umami:dist": "node tests/umami-production-dist.mjs",
     "test:visual": "node tests/visual.mjs",
     "test:visual:gate": "node tests/visual-gate.mjs",
     "verify": "pnpm format:check && pnpm lint && pnpm test && pnpm build && pnpm test:seo && pnpm test:a11y",
