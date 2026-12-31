@@ -27,7 +27,7 @@ We use Umami, which we host ourselves, to count visits to this website. It recor
 
 If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
 
-Our server logs the requests it gets when this website counts a visit, loads the chat or sends a form. A log entry has the time, the address requested, your browser details, and your IP address or a coded form of it. We use these logs to keep our services running and secure. Grafana Cloud stores a copy in Australia for no more than 31 days. That copy does not show your IP address itself.
+Our server logs the requests it gets when this website counts visits, loads or runs the chat, or sends a form. A log entry has the time, the address requested, your browser details, and your IP address or a code made from it. We use these logs to keep our services running and secure. Grafana Cloud stores a copy in Australia for no more than 31 days. That copy does not show your IP address itself.
 
 ## Why we collect it
 

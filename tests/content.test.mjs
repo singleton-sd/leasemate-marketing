@@ -218,7 +218,10 @@ test("both privacy pages say the same about visit counts, error reports and the 
   // What the visit counts and the browser storage really hold (#54).
   for (const page of [policy, notice]) {
     assert.match(page, /the role you choose on the contact form/);
-    assert.match(page, /your IP address or a coded form of it/);
+    assert.match(
+      page,
+      /your IP address or a code made from it\. .* Grafana Cloud stores a copy in Australia for no more than 31 days\. That copy does not show your IP address itself\./,
+    );
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
       page,
@@ -252,6 +255,14 @@ test("both privacy pages say the same about visit counts, error reports and the 
   assert.match(
     notice,
     /stored with Google Drive, which may keep them outside Australia/,
+  );
+  assert.match(
+    notice,
+    /running the chat and keeping server logs, as described/,
+  );
+  assert.match(
+    policy,
+    /the copy of our server logs at Grafana Cloud is kept for no more than 31 days/,
   );
   assert.match(policy, /\| Twenty and Listmonk \|/);
   assert.match(
