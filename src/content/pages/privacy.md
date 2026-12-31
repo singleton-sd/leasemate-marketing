@@ -2,7 +2,7 @@
 template: privacy
 title: "Privacy Policy"
 description: "How LeaseMate collects, uses, stores and protects personal information."
-updated: "23 November 2026 (draft)"
+updated: "31 December 2026 (draft)"
 draft: true
 ---
 
@@ -10,7 +10,7 @@ draft: true
 
 # LeaseMate Privacy Policy
 
-**Last updated:** 23 November 2026 (draft)
+**Last updated:** 31 December 2026 (draft)
 
 ## 1. Who we are
 
@@ -66,20 +66,22 @@ If you send a deletion or other privacy request to us directly, we will log it a
 
 - Information you submit through forms on our website (for example, joining a waitlist or contacting us).
 - Information collected by Cloudflare Turnstile to check that a form is being submitted by a person and not a bot.
-- If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system.
-- [PLACEHOLDER: analytics or cookies used on the marketing site, if any]
+- If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, operating system, device type, language and the page you were on.
+- Visit counts. We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), the role you choose on the contact form (for example, house owner), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and common contact details from page addresses before they are sent.
+- Error reports. If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
+- Server logs. Our server logs the requests it gets when this website counts visits, loads or runs the chat, or sends a form. A log entry has the time, the address requested, your browser details, and your IP address or a code made from it. We use these logs to keep our services running and secure. Grafana Cloud stores a copy in Australia for no more than 31 days. That copy does not show your IP address itself.
 - Your email address, if you join the waitlist.
 - A record of what you agreed to on the form (the wording shown, which boxes you ticked, when, and which page), and when you unsubscribe.
-- Which link or post brought you to the form (UTM source, medium, campaign and content).
+- Which link or post brought you to the form (UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here). We keep this in your browser's storage. We stop using it after 90 days. The next time you visit after that, we delete it and store the details of that visit instead.
 - Your IP address and browser details when you submit the form.
 
 We do not intentionally collect sensitive information (such as health or racial information). Please do not include it in LeaseMate unless the law requires it.
 
 ### 4.4 Waitlist and early-access emails
 
-If you join the LeaseMate waitlist, we will use your email address to email you when early access is ready. We send this email because you asked us to when you joined the waitlist. It is an email from us about LeaseMate, so it tells you who we are and includes an unsubscribe link. If you unsubscribe, we will stop emailing you and take you off the waitlist; we keep only your email address and the date you unsubscribed so that we do not email you again. We action unsubscribe requests as soon as we can, and always within 5 business days. You do not need to tick the optional box to receive this email.
+If you join the LeaseMate waitlist, we will use your email address to email you when early access is ready. We send this email because you asked us to when you joined the waitlist. We may also email you once to confirm that you are on the waitlist. Both are emails from us about LeaseMate, so they tell you who we are and include an unsubscribe link. If you unsubscribe, we will stop emailing you, take you off the waitlist, and delete your waitlist details, except what we list here. We keep your email address, and when and how you unsubscribed, so that we do not email you again. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details. We action unsubscribe requests as soon as we can, and always within 5 business days. You do not need to tick the optional box to receive these emails.
 
-If early access is not ready within 12 months, we will delete your waitlist details (including your name, organisation, IP address, browser details, the link or post that brought you here, and the consent record) and we will not email you. We may keep only your email address and the fact that the 12 months ended, so we do not email you by mistake.
+If early access is not ready within 12 months of the day you join the waitlist, we will delete your waitlist details (including your name, organisation, and the link or post that brought you here) and we will not email you. We keep only your email address, the fact that the 12 months ended, and the record of your consent described above. We keep the email address and that fact so that we do not email you by mistake. We keep the record of your consent for 3 years after the 12 months end.
 
 ### 4.5 Optional marketing emails
 
@@ -151,6 +153,10 @@ Each customer's data is kept separate. One customer cannot see another customer'
 | Keycloak | Sign-in and account security | Self-hosted by us |
 | Documenso | Electronic signing of contracts | Self-hosted LeaseMate instance; each customer has its own separate team |
 | Chatwoot | Support chat | Self-hosted by us |
+| Twenty and Listmonk | Storing waitlist sign-ups and contact form enquiries (Twenty), and sending waitlist emails (Listmonk) | Self-hosted by us |
+| Umami | Counting visits to our website | Self-hosted by us |
+| GitHub Pages | Hosting this website; GitHub logs and stores visitors' IP addresses for security purposes | Third-party provider |
+| Grafana Cloud | Error reports when a website form fails, and a copy of our server logs | Third-party provider; stored in Australia |
 | Forward Email | Sending emails (sign-in codes, invitations, notifications) | Third-party provider |
 | Google and Microsoft | Sign-in only, if you choose them | Third-party providers |
 | Cloudflare Turnstile | Bot protection on website forms | Third-party provider |
@@ -167,6 +173,7 @@ Some of our other service providers may store or process personal information ou
 - **Encrypted offsite backups (Google Drive):** our nightly backups are encrypted on our server before they are uploaded, and the encryption keys are not kept on that server. Google does not guarantee where this storage is located, so the backups may be stored in [PLACEHOLDER: confirm countries where Google Drive may store backups].
 - **Email delivery (Forward Email):** [PLACEHOLDER: countries where Forward Email processes data]
 - **Sign-in and bot protection (Google, Microsoft, Cloudflare Turnstile):** [PLACEHOLDER: countries where Cloudflare, Google and Microsoft process data for these services]
+- **Website hosting (GitHub Pages):** GitHub logs and stores visitors' IP addresses for security purposes. Its privacy statement says it stores and processes personal data in a variety of locations, including the United States.
 
 Before disclosing personal information overseas, we take reasonable steps to make sure the recipient handles it in a way consistent with the APPs, as required by APP 8.
 
@@ -205,8 +212,10 @@ Victorian law requires identified renter information to be destroyed or permanen
 - **Deleting one person from a customer's account.** Only an owner or admin can do this. Deletion is blocked while any of that person's records are on a legal hold or part of an open dispute. Where deletion is allowed, it happens straight after a two-step confirmation, and the action is audited. ID scans, applications and contact details are deleted at once; records on a legal hold are kept as described above. We do not restore that person's deleted information from backups.
 - **Signed contracts** that are not on a legal hold are kept for as long as the customer keeps them in LeaseMate, subject to the 3-year cap and the rules above.
 - **Audit logs** of actions in LeaseMate are kept for as long as the related record, subject to the same maximums.
+- **Waitlist details and the record of your consent:** see section 4.4.
 - **Support chats:** [PLACEHOLDER: support chat retention period]
-- **Logs:** we keep operational and system logs for 30 days.
+- **Visit counts and error reports from our website:** we do not put your name or email address in visit counts. They have no fixed time limit: we keep them until we delete them. Error reports are kept for no more than 31 days.
+- **Logs:** the copy of our server logs at Grafana Cloud is kept for no more than 31 days.
 - **Backups:** we keep encrypted backups so we can restore LeaseMate if something goes wrong. We do not use them for anything else. Daily backups are kept for 35 days. After that they are deleted automatically and permanently, without going to a trash folder.
 
 **When information is deleted**, it is removed from LeaseMate's live systems at the time stated above. Copies in our backups are removed as those backups are automatically deleted, which takes up to 35 days. Until then the copies stay encrypted and are only used if we need to restore the service. We do not use backups to restore information that has already been deleted.

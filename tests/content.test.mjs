@@ -190,6 +190,93 @@ test("privacy and terms render draft legal content collections", async () => {
   assert.match(terms, /\[PLACEHOLDER: ACN\]/);
 });
 
+test("both privacy pages say the same about visit counts, error reports and the chat cookie", async () => {
+  const [policy, notice] = await Promise.all(
+    ["privacy", "waitlist-privacy"].map((page) =>
+      readFile(
+        new URL(`../src/content/pages/${page}.md`, import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
+  for (const start of [
+    "We use Umami, which we host ourselves",
+    "If a form or its bot check fails",
+    "Our server logs the requests it gets",
+    "The chat sets a cookie in your browser",
+    "They have no fixed time limit",
+    "If early access is not ready within 12 months",
+  ]) {
+    const textFrom = (page) =>
+      page
+        .split("\n")
+        .find((line) => line.includes(start))
+        ?.split(start)[1];
+    assert.ok(textFrom(notice), `the notice must say: ${start}`);
+    assert.equal(textFrom(policy), textFrom(notice), start);
+  }
+  // What the visit counts and the browser storage really hold (#54).
+  for (const page of [policy, notice]) {
+    assert.match(page, /the role you choose on the contact form/);
+    assert.match(
+      page,
+      /your IP address or a code made from it\. .* Grafana Cloud stores a copy in Australia for no more than 31 days\. That copy does not show your IP address itself\./,
+    );
+    // The consent record stays after an unsubscribe (engineering#811).
+    assert.match(
+      page,
+      /delete your waitlist details, except what we list here\. We keep your email address, and when and how you unsubscribed, so that we do not email you again\. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details\./,
+    );
+    assert.match(
+      page,
+      /We may also email you once to confirm that you are on the waitlist\. Both/,
+    );
+    assert.match(
+      page,
+      /GitHub logs and stores visitors' IP addresses for security purposes\. Its privacy statement/,
+    );
+    assert.match(
+      page,
+      /it records your browser, operating system, device type, language/,
+    );
+    assert.match(
+      page,
+      /We stop using (it|them) after 90 days\. The next time you visit after that, we delete (it|them)/,
+    );
+    assert.match(
+      page,
+      /UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here/,
+    );
+  }
+  assert.match(
+    notice,
+    /We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails\. We host both ourselves on an Oracle Cloud server in Melbourne/,
+  );
+  assert.match(
+    notice,
+    /stored with Google Drive, which may keep them outside Australia/,
+  );
+  assert.match(
+    notice,
+    /running the chat and keeping server logs, as described/,
+  );
+  assert.match(
+    policy,
+    /the copy of our server logs at Grafana Cloud is kept for no more than 31 days/,
+  );
+  assert.match(policy, /\| Twenty and Listmonk \|/);
+  assert.match(
+    policy.split("## 9. Overseas disclosure")[1].split("## 10.")[0],
+    /GitHub Pages/,
+  );
+  assert.match(
+    notice,
+    /using your IP address to limit how often our forms can be sent/,
+  );
+  assert.match(notice, /Error reports are kept for no more than 31 days/);
+  assert.doesNotMatch(policy, /PLACEHOLDER: analytics or cookies/);
+});
+
 test("waitlist privacy notice is published without a draft banner", async () => {
   const page = await readFile(
     new URL("../src/pages/waitlist-privacy.astro", import.meta.url),
@@ -207,7 +294,10 @@ test("waitlist privacy notice is published without a draft banner", async () => 
   assert.doesNotMatch(content, /^draft:\s*true$/m);
   assert.doesNotMatch(content, /DRAFT — not in force/);
   assert.match(content, /# LeaseMate Waitlist Privacy Notice/);
-  assert.match(content, /\*\*Last updated:\*\* 29 November 2026/);
+  assert.match(content, /\*\*Last updated:\*\* 31 December 2026/);
+  // Both run on the live site, so the notice must name them (#54).
+  assert.match(content, /We use Umami, which we host ourselves/);
+  assert.match(content, /error report to Grafana Cloud/);
   assert.match(
     content,
     /Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, counted in calendar months/,
