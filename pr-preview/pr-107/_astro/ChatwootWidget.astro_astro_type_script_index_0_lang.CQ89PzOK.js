@@ -1,1 +1,0 @@
-import{t as e}from"./preload-helper.CX7Pewqj.js";document.querySelector(`[data-chatwoot-loader]`)&&(window.chatwootSettings={darkMode:`dark`},(await e(()=>import(`./chatwoot.DdwCmW0d.js`),[])).bootChatwootFromDom());
