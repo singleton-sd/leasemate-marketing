@@ -220,7 +220,7 @@ test("both privacy pages say the same about visit counts, error reports and the 
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
       page,
-      /delete your other waitlist details\. We keep your email address, and when and how you unsubscribed, .* We keep the record of your consent for 3 years after you unsubscribe, .* your IP address and browser details\./,
+      /delete your waitlist details, except what we list here\. We keep your email address, and when and how you unsubscribed, so that we do not email you again\. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details\./,
     );
     assert.match(
       page,
