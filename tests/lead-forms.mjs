@@ -799,7 +799,7 @@ try {
     assert.equal(sent.company, "Example House");
     assert.equal(sent.phone, "+61 400 000 000");
     assert.equal(sent.consent, true);
-    assert.equal(sent.consentTextVersion, "leasemate-privacy-2026-11-23");
+    assert.equal(sent.consentTextVersion, "leasemate-privacy-2026-12-31");
     assert.equal(sent.marketingOptIn, false);
     assert.equal(sent.turnstileToken, "test-turnstile-token");
     assert.match(sent.submissionId, /^[0-9a-f-]{36}$/i);

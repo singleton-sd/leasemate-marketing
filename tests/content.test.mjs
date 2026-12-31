@@ -190,6 +190,45 @@ test("privacy and terms render draft legal content collections", async () => {
   assert.match(terms, /\[PLACEHOLDER: ACN\]/);
 });
 
+test("both privacy pages say the same about visit counts, error reports and the chat cookie", async () => {
+  const [policy, notice] = await Promise.all(
+    ["privacy", "waitlist-privacy"].map((page) =>
+      readFile(
+        new URL(`../src/content/pages/${page}.md`, import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
+  for (const start of [
+    "We use Umami, which we host ourselves",
+    "If a form or its bot check fails",
+    "The chat sets a cookie in your browser",
+    "They have no fixed time limit",
+  ]) {
+    const textFrom = (page) =>
+      page
+        .split("\n")
+        .find((line) => line.includes(start))
+        ?.split(start)[1];
+    assert.ok(textFrom(notice), `the notice must say: ${start}`);
+    assert.equal(textFrom(policy), textFrom(notice), start);
+  }
+  // What the visit counts and the browser storage really hold (#54).
+  for (const page of [policy, notice]) {
+    assert.match(page, /the role you choose on the contact form/);
+    assert.match(
+      page,
+      /We stop using (it|them) after 90 days\. The next time you visit after that, we delete (it|them)/,
+    );
+    assert.match(
+      page,
+      /UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here/,
+    );
+  }
+  assert.match(notice, /Error reports are kept for no more than 31 days/);
+  assert.doesNotMatch(policy, /PLACEHOLDER: analytics or cookies/);
+});
+
 test("waitlist privacy notice is published without a draft banner", async () => {
   const page = await readFile(
     new URL("../src/pages/waitlist-privacy.astro", import.meta.url),

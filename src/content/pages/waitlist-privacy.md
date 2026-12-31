@@ -15,15 +15,17 @@ LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trus
 
 ## What we collect
 
-When you join the waitlist we collect your name and email address, your organisation if you give it, a record of the form wording and boxes you ticked (with the time and page), any later unsubscribe, the link or post that brought you here (UTM source, medium, campaign and content), your IP address and browser details at submission, and information Cloudflare Turnstile uses to check the form is submitted by a person, not a bot.
+When you join the waitlist we collect your name and email address, your organisation if you give it, a record of the form wording and boxes you ticked (with the time and page), any later unsubscribe, the link or post that brought you here (UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here), your IP address and browser details at submission, and information Cloudflare Turnstile uses to check the form is submitted by a person, not a bot.
 
 If you do not give your name, email address and the required consent, you cannot join the waitlist. Organisation name is optional.
 
-If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia.
+We keep the details of the link or post that brought you here in your browser's storage. We stop using them after 90 days. The next time you visit after that, we delete them and store the details of that visit instead.
 
-We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and contact details from page addresses before they are sent.
+If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, device type, language and the page you were on.
 
-If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed.
+We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), the role you choose on the contact form (for example, house owner), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and common contact details from page addresses before they are sent.
+
+If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
 
 ## Why we collect it
 
@@ -33,7 +35,7 @@ Joining the waitlist also entitles you to a founding member discount: your first
 
 If you tick the optional box (unticked by default), we will also email occasional news, tips and offers about LeaseMate until you unsubscribe. Those emails identify us by our legal name and ABN, tell you how to contact us, and include an unsubscribe link. You can also reply "unsubscribe" or email support@leasemate.singletonsd.com.
 
-We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and reporting form errors, as described above, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
+We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and running the chat, as described above, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
 
 ## Who we share with, and overseas disclosure
 
@@ -54,6 +56,8 @@ We do not sell your personal information.
 You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details except your email address and the date you unsubscribed, which we keep so we do not email you again. Unsubscribing does not cancel the founding member discount if you create your account before early access closes.
 
 If early access is not ready within 12 months, we will delete your waitlist details (including your name, organisation, IP address, browser details, the link or post that brought you here, and the consent record) and we will not email you. We may keep only your email address and the fact that the 12 months ended, so we do not email you by mistake.
+
+Visit counts are separate from your waitlist details. We do not put your name or email address in them. They have no fixed time limit: we keep them until we delete them. Error reports are kept for no more than 31 days.
 
 ## Access, correction and complaints
 
