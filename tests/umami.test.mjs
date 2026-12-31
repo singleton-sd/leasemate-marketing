@@ -78,7 +78,6 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     widget,
     new RegExp(`domains:\\s*["']${UMAMI_DOMAINS.replaceAll(".", "\\.")}["']`),
   );
-  assert.equal(TEST_UMAMI_WEBSITE_ID, "728cb391-3289-40bc-b3f0-6230ecc412b5");
   assert.doesNotMatch(widget, /capture\(|get\(|submitLead\(/);
   assert.doesNotMatch(widget, /ssd:attribution/);
   assert.match(envExample, /PUBLIC_UMAMI_WEBSITE_ID=/);
@@ -98,14 +97,14 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
   );
   assert.match(pagesWorkflow, /pages-build-app-config\.yml@v1/);
-  assert.match(pagesWorkflow, /pnpm test:umami/);
+  assert.match(pagesWorkflow, /pnpm test:umami\n/);
   assert.match(ciWorkflow, /pnpm test:umami/);
   assert.doesNotMatch(pagesWorkflow, /vars\.PUBLIC_UMAMI/);
   assert.doesNotMatch(ciWorkflow, /vars\.PUBLIC_UMAMI/);
   assert.doesNotMatch(pagesWorkflow, /secrets\.PUBLIC_UMAMI/);
   assert.doesNotMatch(ciWorkflow, /secrets\.PUBLIC_UMAMI/);
   assert.match(deployment, /PUBLIC_UMAMI_WEBSITE_ID/);
-  assert.match(deployment, /728cb391-3289-40bc-b3f0-6230ecc412b5/);
+  assert.ok(deployment.includes(TEST_UMAMI_WEBSITE_ID));
   assert.match(deployment, /analytics\.singletonsd\.com/);
   assert.match(readme, /PUBLIC_UMAMI_WEBSITE_ID/);
   assert.match(readme, /@singleton-sd\/analytics-kit/);
@@ -122,9 +121,8 @@ test("Umami website id is not hardcoded in source", async () => {
   ];
   for (const relative of files) {
     const source = await readFile(new URL(relative, root), "utf8");
-    assert.doesNotMatch(
-      source,
-      /728cb391-3289-40bc-b3f0-6230ecc412b5/,
+    assert.ok(
+      !source.includes(TEST_UMAMI_WEBSITE_ID),
       `${relative} must not hardcode the Umami website id`,
     );
   }

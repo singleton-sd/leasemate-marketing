@@ -55,6 +55,10 @@ jobs:
         with:
           name: pages-dist
           path: dist
+      # The Playwright checks build their own copies. This one reads the build
+      # that is deployed.
+      - name: Check the Umami website ID in the production build
+        run: pnpm test:umami:dist
       - name: Install Playwright browsers
         run: pnpm playwright:install
       - name: Umami analytics Playwright checks

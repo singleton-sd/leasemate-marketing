@@ -86,7 +86,7 @@ test("Pages workflow deploys main without deleting active previews", async () =>
   assert.match(workflow, /repository_dispatch:/);
   assert.match(workflow, /types:\s*\[app-config-changed\]/);
   assert.match(workflow, /if:\s*github\.ref == 'refs\/heads\/main'/);
-  assert.match(workflow, /pnpm test:umami/);
+  assert.match(workflow, /pnpm test:umami\n/);
   assert.doesNotMatch(workflow, /azure\/login/);
   assert.doesNotMatch(workflow, /az appconfig kv list/);
   assert.doesNotMatch(workflow, /apply-appconfig-public-kv/);
@@ -109,6 +109,25 @@ test("a failing lead-form test stops the production deploy", async () => {
   assert.doesNotMatch(jobs.deploy, /always\(\)|failure\(\)|!cancelled\(\)/);
   const ci = await readFile(new URL(".github/workflows/ci.yml", root), "utf8");
   assert.match(ciJob(ci, "site-checks"), /run: pnpm test:lead-forms\n/);
+});
+
+test("a production build without the Umami website id is not deployed", async () => {
+  const pages = await readFile(
+    new URL(".github/workflows/pages.yml", root),
+    "utf8",
+  );
+  const umami = ciJob(pages, "umami");
+  // On the downloaded build, before anything can build another one.
+  assert.match(
+    umami,
+    /name: pages-dist\n {10}path: dist\n(?: {6}#.*\n)* {6}- name: .*\n {8}run: pnpm test:umami:dist\n(?= {6}- )/,
+  );
+  assert.doesNotMatch(umami, /continue-on-error/);
+  const pkg = JSON.parse(await readFile(new URL("package.json", root), "utf8"));
+  assert.equal(
+    pkg.scripts["test:umami:dist"],
+    "node tests/umami-production-dist.mjs",
+  );
 });
 
 test("Husky hooks keep LF line endings", async () => {

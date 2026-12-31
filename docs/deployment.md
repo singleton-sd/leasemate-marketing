@@ -84,6 +84,10 @@ repository variables are not the source of truth for these keys.
 | `PUBLIC_UMAMI_WEBSITE_ID`                   | Public Umami website id for site "LeaseMate marketing". Production value: `728cb391-3289-40bc-b3f0-6230ecc412b5`. Tracker is off when unset. |
 | `PUBLIC_WAITLIST_CLOSING_DATE_ANNOUNCEMENT` | Full closing-date announcement on `/waitlist/`. Empty or unset: the slot is not rendered. Do not invent a date; operators set this later.    |
 
+`pages.yml` deploys only a build that has the `PUBLIC_UMAMI_WEBSITE_ID` above. To
+change it, change this table and `tests/umami-fixtures.mjs` in the same pull
+request, and the value in App Configuration right before the merge.
+
 Bots change values through the Azure MCP connector (or the portal). Trigger a
 production rebuild with **workflow_dispatch** or **repository_dispatch**
 (`app-config-changed`) on `pages.yml` after a value change. Those events must
