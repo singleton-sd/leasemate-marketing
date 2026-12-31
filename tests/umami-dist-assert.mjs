@@ -66,10 +66,12 @@ export function assertProductionDistIncludesUmami(
     `production dist must include an UmamiAnalytics chunk under ${astroDir}`,
   );
   const source = readFileSync(chunk, "utf8");
-  assert.match(source, /websiteId:/);
-  assert.match(
-    source,
-    new RegExp(`websiteId:\\s*[\`"']${websiteId}[\`"']`),
-    `${path.relative(distDir, chunk)} must pass the production website id into initAnalytics`,
+  const found = /websiteId:\s*[`"']([^`"']*)[`"']/.exec(source)?.[1];
+  assert.equal(
+    found,
+    websiteId,
+    `${path.relative(distDir, chunk)} must pass the production website id into initAnalytics: found ${
+      found ? `another id, ${found}` : "no id"
+    }`,
   );
 }

@@ -1,4 +1,8 @@
-/** Public Umami website id for LeaseMate marketing. Tests and docs only. */
+/**
+ * Public Umami website id for LeaseMate marketing, the same as in production.
+ * If `PUBLIC_UMAMI_WEBSITE_ID` changes in App Configuration, change it here and in
+ * docs/deployment.md too: `pages.yml` does not deploy a build with another id.
+ */
 export const TEST_UMAMI_WEBSITE_ID = "728cb391-3289-40bc-b3f0-6230ecc412b5";
 export const UMAMI_SCRIPT_SRC = "https://analytics.singletonsd.com/script.js";
 export const UMAMI_DOMAINS = "leasemate.singletonsd.com";
