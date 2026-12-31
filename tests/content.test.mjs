@@ -204,6 +204,7 @@ test("both privacy pages say the same about visit counts, error reports and the 
     "If a form or its bot check fails",
     "The chat sets a cookie in your browser",
     "They have no fixed time limit",
+    "If early access is not ready within 12 months",
   ]) {
     const textFrom = (page) =>
       page
@@ -216,6 +217,11 @@ test("both privacy pages say the same about visit counts, error reports and the 
   // What the visit counts and the browser storage really hold (#54).
   for (const page of [policy, notice]) {
     assert.match(page, /the role you choose on the contact form/);
+    // The consent record stays after an unsubscribe (engineering#811).
+    assert.match(
+      page,
+      /delete your other waitlist details\. We keep your email address, and when and how you unsubscribed, .* We keep the record of your consent for 3 years after you unsubscribe, .* your IP address and browser details\./,
+    );
     assert.match(
       page,
       /We may also email you once to confirm that you are on the waitlist\. Both/,
