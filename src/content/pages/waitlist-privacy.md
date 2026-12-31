@@ -21,7 +21,7 @@ If you do not give your name, email address and the required consent, you cannot
 
 We keep the details of the link or post that brought you here in your browser's storage. We stop using them after 90 days. The next time you visit after that, we delete them and store the details of that visit instead.
 
-If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, device type, language and the page you were on.
+If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, operating system, device type, language and the page you were on.
 
 We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), the role you choose on the contact form (for example, house owner), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and common contact details from page addresses before they are sent.
 
@@ -29,21 +29,23 @@ If a form or its bot check fails, we send an error report to Grafana Cloud, whic
 
 ## Why we collect it
 
-We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. It tells you who we are and includes an unsubscribe link. You do not need to tick the optional box to receive it.
+We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. We may also email you once to confirm that you are on the waitlist. Both emails tell you who we are and include an unsubscribe link. You do not need to tick the optional box to receive them.
 
 Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, counted in calendar months. You do not need to tick the optional box to get it. The standard price at launch will be published on the LeaseMate site before we send early-access invitations. Everyone who joins the waitlist before it closes will get this discount. We will announce the waitlist closing date on the waitlist page at least 7 days before it closes. To get the discount you need to create your account during early access. Early access will close 7 days before our first release. We will announce that closing date and time in your invitation, and on the LeaseMate site, at least 7 days before it closes. We will confirm these terms, including the standard price, when we send early-access invitations. If we send invitations without giving at least 7 days' notice of a waitlist closing date, or we close the list earlier than the date we announced, everyone who has joined by the later of that announced date and the time the invitations are sent will still get the discount.
 
 If you tick the optional box (unticked by default), we will also email occasional news, tips and offers about LeaseMate until you unsubscribe. Those emails identify us by our legal name and ABN, tell you how to contact us, and include an unsubscribe link. You can also reply "unsubscribe" or email support@leasemate.singletonsd.com.
 
-We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and running the chat, as described above, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
+We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and running the chat, as described above, and using your IP address to limit how often our forms can be sent, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
 
 ## Who we share with, and overseas disclosure
 
-We store waitlist sign-ups in Twenty, which we host ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1).
+We store waitlist sign-ups in Twenty. We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails. We host both ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1). Our nightly backups are encrypted on our server and then stored with Google Drive, which may keep them outside Australia.
 
 Forward Email sends our emails and processes them outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
 
 Cloudflare's privacy policy says it primarily stores information in the United States and the European Economic Area, and may transfer and access it from other countries in which the Cloudflare Group has operations. Turnstile's own addendum does not list countries, so this is taken from Cloudflare's main privacy policy.
+
+This website is hosted on GitHub Pages. GitHub logs and stores visitors' IP addresses for security purposes. Its privacy statement says it stores and processes personal data in a variety of locations, including the United States.
 
 Grafana Cloud, a third-party provider, receives the error reports described above and stores them in Australia.
 

@@ -218,6 +218,18 @@ test("both privacy pages say the same about visit counts, error reports and the 
     assert.match(page, /the role you choose on the contact form/);
     assert.match(
       page,
+      /We may also email you once to confirm that you are on the waitlist\. Both/,
+    );
+    assert.match(
+      page,
+      /GitHub logs and stores visitors' IP addresses for security purposes\. Its privacy statement/,
+    );
+    assert.match(
+      page,
+      /it records your browser, operating system, device type, language/,
+    );
+    assert.match(
+      page,
       /We stop using (it|them) after 90 days\. The next time you visit after that, we delete (it|them)/,
     );
     assert.match(
@@ -225,6 +237,23 @@ test("both privacy pages say the same about visit counts, error reports and the 
       /UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here/,
     );
   }
+  assert.match(
+    notice,
+    /We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails\. We host both ourselves on an Oracle Cloud server in Melbourne/,
+  );
+  assert.match(
+    notice,
+    /stored with Google Drive, which may keep them outside Australia/,
+  );
+  assert.match(policy, /\| Twenty and Listmonk \|/);
+  assert.match(
+    policy.split("## 9. Overseas disclosure")[1].split("## 10.")[0],
+    /GitHub Pages/,
+  );
+  assert.match(
+    notice,
+    /using your IP address to limit how often our forms can be sent/,
+  );
   assert.match(notice, /Error reports are kept for no more than 31 days/);
   assert.doesNotMatch(policy, /PLACEHOLDER: analytics or cookies/);
 });

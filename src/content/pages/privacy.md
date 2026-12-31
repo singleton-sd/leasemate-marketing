@@ -66,7 +66,7 @@ If you send a deletion or other privacy request to us directly, we will log it a
 
 - Information you submit through forms on our website (for example, joining a waitlist or contacting us).
 - Information collected by Cloudflare Turnstile to check that a form is being submitted by a person and not a bot.
-- If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, device type, language and the page you were on.
+- If you use the chat on this website, messages you send (and your name and email if you provide them) are handled on Singleton SD's self-hosted support system. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, operating system, device type, language and the page you were on.
 - Visit counts. We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), the role you choose on the contact form (for example, house owner), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and common contact details from page addresses before they are sent.
 - Error reports. If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
 - Your email address, if you join the waitlist.
@@ -78,7 +78,7 @@ We do not intentionally collect sensitive information (such as health or racial 
 
 ### 4.4 Waitlist and early-access emails
 
-If you join the LeaseMate waitlist, we will use your email address to email you when early access is ready. We send this email because you asked us to when you joined the waitlist. It is an email from us about LeaseMate, so it tells you who we are and includes an unsubscribe link. If you unsubscribe, we will stop emailing you and take you off the waitlist; we keep only your email address and the date you unsubscribed so that we do not email you again. We action unsubscribe requests as soon as we can, and always within 5 business days. You do not need to tick the optional box to receive this email.
+If you join the LeaseMate waitlist, we will use your email address to email you when early access is ready. We send this email because you asked us to when you joined the waitlist. We may also email you once to confirm that you are on the waitlist. Both are emails from us about LeaseMate, so they tell you who we are and include an unsubscribe link. If you unsubscribe, we will stop emailing you and take you off the waitlist; we keep only your email address and the date you unsubscribed so that we do not email you again. We action unsubscribe requests as soon as we can, and always within 5 business days. You do not need to tick the optional box to receive these emails.
 
 If early access is not ready within 12 months, we will delete your waitlist details (including your name, organisation, IP address, browser details, the link or post that brought you here, and the consent record) and we will not email you. We may keep only your email address and the fact that the 12 months ended, so we do not email you by mistake.
 
@@ -152,7 +152,9 @@ Each customer's data is kept separate. One customer cannot see another customer'
 | Keycloak | Sign-in and account security | Self-hosted by us |
 | Documenso | Electronic signing of contracts | Self-hosted LeaseMate instance; each customer has its own separate team |
 | Chatwoot | Support chat | Self-hosted by us |
+| Twenty and Listmonk | Storing waitlist sign-ups and contact form enquiries (Twenty), and sending waitlist emails (Listmonk) | Self-hosted by us |
 | Umami | Counting visits to our website | Self-hosted by us |
+| GitHub Pages | Hosting this website; GitHub logs and stores visitors' IP addresses for security purposes | Third-party provider |
 | Grafana Cloud | Error reports when a website form fails | Third-party provider; stored in Australia |
 | Forward Email | Sending emails (sign-in codes, invitations, notifications) | Third-party provider |
 | Google and Microsoft | Sign-in only, if you choose them | Third-party providers |
@@ -170,6 +172,7 @@ Some of our other service providers may store or process personal information ou
 - **Encrypted offsite backups (Google Drive):** our nightly backups are encrypted on our server before they are uploaded, and the encryption keys are not kept on that server. Google does not guarantee where this storage is located, so the backups may be stored in [PLACEHOLDER: confirm countries where Google Drive may store backups].
 - **Email delivery (Forward Email):** [PLACEHOLDER: countries where Forward Email processes data]
 - **Sign-in and bot protection (Google, Microsoft, Cloudflare Turnstile):** [PLACEHOLDER: countries where Cloudflare, Google and Microsoft process data for these services]
+- **Website hosting (GitHub Pages):** GitHub logs and stores visitors' IP addresses for security purposes. Its privacy statement says it stores and processes personal data in a variety of locations, including the United States.
 
 Before disclosing personal information overseas, we take reasonable steps to make sure the recipient handles it in a way consistent with the APPs, as required by APP 8.
 
