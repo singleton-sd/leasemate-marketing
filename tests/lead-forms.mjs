@@ -45,6 +45,8 @@ const rootDir = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.LEAD_FORMS_PORT ?? 0);
 const TURNSTILE_LOAD_ERROR =
   "Verification failed to load. Check your connection and try again.";
+const VERIFICATION_REFRESHED =
+  "Your details changed, so we refreshed the verification check. Please submit again.";
 const TURNSTILE_STUB_SCRIPT = `
 window.turnstile = {
   render(container, options) {
@@ -1382,6 +1384,10 @@ try {
           1,
           "rotated id must reset Turnstile and not POST the old token",
         );
+        assert.equal(
+          await editPage.locator("[data-contact-form-error]").innerText(),
+          VERIFICATION_REFRESHED,
+        );
         await editPage.waitForFunction(
           () => !document.querySelector("[data-contact-form-submit]")?.disabled,
         );
@@ -1581,6 +1587,33 @@ try {
         assert.equal(waitlistKeepPosts[0].marketingOptIn, true);
         // The same values, submissionId and Turnstile token.
         assert.deepEqual(waitlistKeepPosts[1], waitlistKeepPosts[0]);
+
+        // Edited after a failure: the first click only refreshes the check, and
+        // says so.
+        waitlistKeepPosts.length = 0;
+        await waitlistKeepPage.reload({ waitUntil: "networkidle" });
+        await waitlistKeepPage.locator("#waitlist-name").fill("Ada Lovelace");
+        await waitlistKeepPage
+          .locator("#waitlist-email")
+          .fill("ada@example.com");
+        await waitlistKeepPage.locator("#waitlist-consent").check();
+        const submit = waitlistKeepPage.locator("[data-waitlist-form-submit]");
+        const alert = waitlistKeepPage.locator("[data-waitlist-form-error]");
+        await submit.click();
+        await alert.waitFor();
+        await waitlistKeepPage.locator("#waitlist-name").fill("Ada Edited");
+        await submit.click();
+        await waitlistKeepPage.waitForFunction(
+          () => window.__turnstileResetCount === 1,
+        );
+        assert.equal(await alert.innerText(), VERIFICATION_REFRESHED);
+        assert.equal(waitlistKeepPosts.length, 1);
+        await submit.click();
+        await waitlistKeepPage.waitForSelector(
+          "[data-waitlist-form-success]:not([hidden])",
+        );
+        assert.equal(waitlistKeepPosts.length, 2);
+        assert.equal(waitlistKeepPosts[1].name, "Ada Edited");
       } finally {
         await waitlistKeepContext.close();
       }
