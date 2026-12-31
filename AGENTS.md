@@ -33,9 +33,9 @@ Site source is any change under:
 - `src/`, `public/`, `scripts/`
 - `astro.config.mjs`, `tsconfig.json`, any Tailwind or PostCSS config
 - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`
-- the visual gate itself: `tests/visual.mjs`, `tests/visual-gate.mjs`,
-  `tests/visual-report-html.mjs`, `tests/visual-status.mjs`,
-  `tests/visual-context.mjs`
+- the visual gate itself: `.github/workflows/visual.yml`, `tests/visual.mjs`,
+  `tests/visual-gate.mjs`, `tests/visual-report-html.mjs`,
+  `tests/visual-status.mjs`, `tests/visual-context.mjs`
 
 If any of these change, a person reviews the visual report and adds the label.
 

@@ -29,7 +29,7 @@ Compared with `poc-inkads-marketing` at `7cb5da3` (24 Dec 2026).
 | Contact and waitlist forms with Turnstile and a honeypot field | Yes, plus waitlist attribution and a separate consent version for the waitlist |
 | Shared header, footer, hero, feature and call-to-action blocks | Yes                                                                            |
 | Sitemap, page metadata, SEO and accessibility checks           | Yes                                                                            |
-| Pull request previews and visual review                        | Yes, see [`deployment.md`](deployment.md)                                      |
+| Pull request previews and visual review                        | Visual review yes, see [`deployment.md`](deployment.md); previews no (#75)     |
 | Semantic colour variables over a dark theme                    | Yes, but from the `@singleton-sd/tokens` package, not values kept in the repo  |
 | Logos loaded from an assets CDN                                | No, copied into `public/`, see [`brand-assets.md`](brand-assets.md)            |
 | CMS-made marketing pages (`[slug].astro` and its layouts)      | No, every page here is a fixed page                                            |

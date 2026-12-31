@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -121,11 +121,35 @@ test("pull requests are not deployed and read no App Configuration", async () =>
     access(new URL(".github/workflows/preview.yml", root)),
     /ENOENT/,
   );
-  for (const name of ["ci.yml", "visual.yml"]) {
-    const workflow = await readFile(
-      new URL(`.github/workflows/${name}`, root),
-      "utf8",
+  const folder = new URL(".github/workflows/", root);
+  for (const name of await readdir(folder)) {
+    // Without comments and quotes, so every spelling of a key looks the same.
+    const workflow = (await readFile(new URL(name, folder), "utf8"))
+      .replace(/(^|[ \t])#.*$/gm, "")
+      .replace(/["']/g, "");
+    // The only workflow that deploys. It runs on main only.
+    if (name === "pages.yml") {
+      assert.doesNotMatch(workflow, /\bpull_request|workflow_run/, name);
+      continue;
+    }
+    const writes = (yaml) => yaml.match(/[\w-]+:\s*write\b|write-all/g) ?? [];
+    const writers = workflowJobs(workflow).flatMap((job) =>
+      writes(job.body).map((grant) => `${job.name} ${grant}`),
     );
+    // The screenshots job may write: it runs no pull request code.
+    assert.deepEqual(
+      writers,
+      name === "visual.yml"
+        ? [
+            "visual pull-requests: write",
+            "screenshots contents: write",
+            "screenshots pull-requests: write",
+          ]
+        : [],
+      name,
+    );
+    // None outside a job either.
+    assert.equal(writes(workflow).length, writers.length, name);
     assert.doesNotMatch(workflow, /id-token/, name);
     assert.doesNotMatch(workflow, /app-config/, name);
     assert.doesNotMatch(workflow, /preview_base_path|mode:\s*preview/, name);
@@ -175,14 +199,21 @@ test("visual review uses the shared workflows at @v1", async () => {
     workflow,
     /types: \[opened, reopened, synchronize, closed, labeled, unlabeled\]/,
   );
+  // A filter would skip the gate for some changes.
+  assert.doesNotMatch(workflow, /^ {4}(paths|branches)(-ignore)?:/m);
   const visual = ciJob(workflow, "visual");
   assert.match(
     visual,
     /uses: singleton-sd\/\.github\/\.github\/workflows\/pages-visual\.yml@v1$/m,
   );
-  assert.doesNotMatch(visual, /contents:\s*write/);
+  // No inputs: dry_run would let the gate pass on any change.
+  assert.doesNotMatch(visual, /^ {4}(with|if|continue-on-error):/m);
+  const screenshots = ciJob(workflow, "screenshots");
+  assert.match(screenshots, /^ {4}needs: visual$/m);
+  // The images are needed most when the gate fails.
+  assert.match(screenshots, /^ {4}if: \$\{\{ !cancelled\(\) \}\}$/m);
   assert.match(
-    ciJob(workflow, "screenshots"),
+    screenshots,
     /uses: singleton-sd\/\.github\/\.github\/workflows\/pages-visual-images\.yml@v1$/m,
   );
 });
