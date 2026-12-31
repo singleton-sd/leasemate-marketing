@@ -148,7 +148,7 @@ test("404 uses the shared page hero heading", async () => {
   assert.match(page, /eyebrow="404"/);
 });
 
-test("privacy and terms render draft legal content collections", async () => {
+test("the privacy policy is in force and the terms are still a draft", async () => {
   const privacyPage = await readFile(privacyPath, "utf8");
   const termsPage = await readFile(termsPath, "utf8");
   const privacy = await readFile(privacyContentPath, "utf8");
@@ -164,12 +164,18 @@ test("privacy and terms render draft legal content collections", async () => {
   assert.doesNotMatch(termsPage, /Full text is coming soon\./);
 
   assert.match(privacy, /^template: privacy$/m);
-  assert.match(privacy, /^draft: true$/m);
+  assert.doesNotMatch(privacy, /^draft:/m);
+  assert.doesNotMatch(privacy, /PLACEHOLDER|not in force|tenancy lawyer/i);
   assert.match(
     privacy,
     /description: "How LeaseMate collects, uses, stores and protects personal information\."/,
   );
-  assert.match(privacy, /\[PLACEHOLDER: ACN\]/);
+  // Pato chose these contact details, without a phone (engineering#685).
+  for (const page of [privacy, terms]) {
+    assert.match(page, /ACN \d{3} \d{3} \d{3}/);
+    assert.match(page, /Wollert VIC 3750/);
+    assert.doesNotMatch(page, /contact phone/);
+  }
   assert.match(
     privacy,
     /chat on this website.*Singleton SD's self-hosted support system/s,
@@ -178,7 +184,8 @@ test("privacy and terms render draft legal content collections", async () => {
   assert.match(privacy, /### 4\.4 Waitlist and early-access emails/);
   assert.match(privacy, /### 4\.5 Optional marketing emails/);
   assert.doesNotMatch(privacy, /5 working days/);
-  assert.match(privacy, /> \*\*.*legal review.*\*\*/i);
+  assert.match(terms, /> \*\*.*legal review.*\*\*/i);
+  assert.doesNotMatch(terms, /tenancy lawyer/i);
   assert.match(terms, /^template: terms$/m);
   assert.match(terms, /^draft: true$/m);
   assert.match(
@@ -187,7 +194,7 @@ test("privacy and terms render draft legal content collections", async () => {
   );
   assert.match(terms, /\[Privacy Policy\]\(\/privacy\)/);
   assert.match(terms, /\[pricing page\]\(\/pricing\)/);
-  assert.match(terms, /\[PLACEHOLDER: ACN\]/);
+  assert.match(terms, /at least 90 days' notice/);
 });
 
 test("both privacy pages say the same about visit counts, error reports and the chat cookie", async () => {
@@ -205,6 +212,8 @@ test("both privacy pages say the same about visit counts, error reports and the 
     "Our server logs the requests it gets",
     "The chat sets a cookie in your browser",
     "They have no fixed time limit",
+    "Our own server has no fixed time limit for its log",
+    "If you have a LeaseMate account, we keep your support chats",
     "If early access is not ready within 12 months",
   ]) {
     const textFrom = (page) =>
@@ -221,6 +230,10 @@ test("both privacy pages say the same about visit counts, error reports and the 
     assert.match(
       page,
       /your IP address or a code made from it\. .* Grafana Cloud stores a copy in Australia for no more than 31 days\. That copy does not show your IP address itself\./,
+    );
+    assert.match(
+      page,
+      /Cloudflare R2.* in the Oceania region, but Cloudflare does not guarantee that location\./,
     );
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
@@ -294,7 +307,7 @@ test("waitlist privacy notice is published without a draft banner", async () => 
   assert.doesNotMatch(content, /^draft:\s*true$/m);
   assert.doesNotMatch(content, /DRAFT — not in force/);
   assert.match(content, /# LeaseMate Waitlist Privacy Notice/);
-  assert.match(content, /\*\*Last updated:\*\* 31 December 2026/);
+  assert.match(content, /\*\*Last updated:\*\* 1 January 2027/);
   // Both run on the live site, so the notice must name them (#54).
   assert.match(content, /We use Umami, which we host ourselves/);
   assert.match(content, /error report to Grafana Cloud/);

@@ -2,19 +2,19 @@
 template: terms
 title: "Terms of Service"
 description: "The terms that apply when you use LeaseMate."
-updated: "23 November 2026 (draft)"
+updated: "1 January 2027 (draft)"
 draft: true
 ---
 
-> **DRAFT — not in force — published for legal review only.** This document is being reviewed by a Victorian tenancy lawyer and is not yet in force. Items marked PLACEHOLDER are still to be confirmed.
+> **DRAFT — not in force — published for legal review only.** These terms are not yet in force. They stay a draft until our prices are decided. Items marked PLACEHOLDER are still to be confirmed.
 
 # LeaseMate Terms of Service
 
-**Last updated:** 23 November 2026 (draft)
+**Last updated:** 1 January 2027 (draft)
 
 ## 1. About these terms
 
-These terms apply to your use of LeaseMate, an online service for managing house and room leases. LeaseMate is provided by **Singleton Software Pty Ltd as trustee for the Singleton Trust** (ABN 80 117 420 830, ACN [PLACEHOLDER: ACN]), trading as Singleton SD ("**Singleton**", "**we**", "**us**", "**our**"), of [PLACEHOLDER: registered address].
+These terms apply to your use of LeaseMate, an online service for managing house and room leases. LeaseMate is provided by **Singleton Software Pty Ltd as trustee for the Singleton Trust** (ABN 80 117 420 830, ACN 651 105 207), trading as Singleton SD ("**Singleton**", "**we**", "**us**", "**our**"), of 11 Arylide Walk, Wollert VIC 3750, Australia.
 
 When you create a LeaseMate account, you will be asked to agree to these terms and to our [Privacy Policy](/privacy) by ticking a checkbox. You need to agree before you can use the service. If you use LeaseMate on behalf of a business or another person, you confirm you are authorised to accept these terms for them.
 
@@ -103,7 +103,7 @@ For lead, applicant and tenant information, and other Customer Data we handle fo
 
 ## 10. Support
 
-Support is available through in-app chat and at support@leasemate.singletonsd.com. [PLACEHOLDER: support hours and target response times, if any]
+Support is available through in-app chat and at support@leasemate.singletonsd.com, Monday to Friday, 9 am to 5 pm Melbourne time. We do not promise a response time.
 
 ## 11. Availability
 
@@ -113,12 +113,12 @@ We aim to keep LeaseMate available and reliable, but we do not promise it will b
 
 - **By you.** You can stop using LeaseMate and close your customer account at any time [PLACEHOLDER: how to close an account, e.g. in settings or by emailing support]. Closing a customer account starts a 7-day grace period, which you can cancel, as described in section 13. A user can delete their own login and profile as described in section 3; that does not close the customer account or delete the customer's records.
 - **By us.** We may suspend or close an account if you materially breach these terms and do not fix the breach after we give you notice, if you do not pay fees when due, if you use LeaseMate unlawfully, or immediately if needed to deal with an urgent security or legal risk, or if you put LeaseMate, other customers or other people at risk. Except for urgent security or legal risk, we will tell you first and give you a chance to fix the problem.
-- We may stop offering LeaseMate entirely by giving at least [PLACEHOLDER: notice period] notice.
+- We may stop offering LeaseMate entirely by giving at least 90 days' notice.
 
 ## 13. Data export and deletion on termination
 
 - If you close your customer account, we offer you an export of your Customer Data and start a **7-day grace period**. You can cancel the closure during those 7 days.
-- When the grace period ends, we delete your Customer Data from LeaseMate's live systems, including any owner summaries, except records that are on a legal hold (see below). Copies in our encrypted backups are removed as those backups are automatically deleted, which takes up to 35 days. Until then, backups are only used to restore the service, and we do not restore deleted customer or person data from them. Operational and system logs are kept for 30 days. See our [Privacy Policy](/privacy) for details.
+- When the grace period ends, we delete your Customer Data from LeaseMate's live systems, including any owner summaries, except records that are on a legal hold (see below). Copies in our encrypted backups are removed as those backups are automatically deleted, which takes up to 35 days. Until then, backups are only used to restore the service, and we do not restore deleted customer or person data from them. Our [Privacy Policy](/privacy) says how long we keep logs.
 - **Legal holds.** Victorian law requires identified renter information to be destroyed or permanently de-identified within 3 years after a tenancy ends, unless a law or a court or tribunal order requires it to be kept, or the renter has agreed in writing. We therefore keep identified tenancy records for up to 3 years after a tenancy ends, then de-identify them, except where a specific hold applies: **RTA_RENT_RECORD** (rent payment records, at least 12 months); **RTA_DEFAULT_MAX** (identified renter data, and other lead and tenant data, destroyed or de-identified 3 years after the tenancy ends); **TAX_RECORD** (tax records kept until 7 years after the tenancy ends, in de-identified form; identified only if the owner confirms they are needed for tax); **DISPUTE_OR_PROCEEDING** (until the dispute or proceeding is resolved); **COURT_ORDER**; and **RENTER_CONSENT**. Held records stay encrypted and are visible only to that customer's owners and admins (not house managers). **30 days before** a hold ends and these records are deleted or de-identified, we prompt the customer's owners and admins to export them. Identity documents follow section 7 of the Privacy Policy and are never placed on a legal hold.
 - **Owner summary.** After those held records are deleted or de-identified, we may keep a small summary of the tenancy for the customer: the property, the tenancy start and end dates, and the rent. It has no renter names, contact details or ID. Only that customer's **owners** can see it, not admins, house managers or lease holders. It is deleted 5 years after the owner records the property as sold. We prompt the owner to export it 30 days before that deletion. If no sale is recorded, we ask the owner every 5 years whether the property has been sold. The summary is also included in whole-customer deletion.
 - An owner or admin can delete one person's information from the customer's account after a two-step confirmation, except that deletion is blocked while any of that person's records are on a legal hold or part of an open dispute. Where deletion is allowed, the action is audited and takes effect straight away, subject to the legal holds above. Deleted information is not restored from backups.
@@ -166,6 +166,5 @@ These terms are governed by the laws of Victoria, Australia. You and we submit t
 
 Singleton Software Pty Ltd as trustee for the Singleton Trust
 ABN 80 117 420 830
-[PLACEHOLDER: registered address]
+11 Arylide Walk, Wollert VIC 3750, Australia
 Email: support@leasemate.singletonsd.com
-Phone: [PLACEHOLDER: contact phone]

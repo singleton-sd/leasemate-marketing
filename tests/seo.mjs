@@ -184,12 +184,12 @@ testMetadata("404 is noindex", () => {
 });
 
 testMetadata(
-  "draft legal pages are noindex and use frontmatter descriptions",
+  "the privacy policy is indexed, the draft terms are not, and both use frontmatter descriptions",
   () => {
     assert.match(
       privacyHtml,
       new RegExp(
-        `<meta name="robots" content="${expectedRobots("noindex,follow")}"\\s*/?>`,
+        `<meta name="robots" content="${expectedRobots("index,follow")}"\\s*/?>`,
         "i",
       ),
     );
@@ -215,11 +215,10 @@ testMetadata(
     );
     assert.equal(privacyMetaDescription, privacyDescription);
     assert.equal(termsMetaDescription, termsDescription);
-    assert.match(privacyHtml, /<blockquote>/i);
-    assert.match(privacyHtml, /legal review/i);
+    assert.doesNotMatch(privacyHtml, /<blockquote>/i);
+    assert.doesNotMatch(privacyHtml, /legal review|PLACEHOLDER/i);
     assert.match(termsHtml, /<blockquote>/i);
     assert.match(termsHtml, /legal review/i);
-    assert.match(privacyHtml, /PLACEHOLDER/);
     assert.match(termsHtml, /href="\/privacy"/);
     assert.match(termsHtml, /href="\/pricing"/);
   },
@@ -470,7 +469,7 @@ testMetadata("sitemap lists primary public routes", () => {
     sitemapXml,
     /<loc>https:\/\/leasemate\.singletonsd\.com\/tools\/rent-calculator\/<\/loc>/,
   );
-  assert.doesNotMatch(
+  assert.match(
     sitemapXml,
     /<loc>https:\/\/leasemate\.singletonsd\.com\/privacy\/<\/loc>/,
   );

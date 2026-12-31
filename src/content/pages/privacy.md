@@ -2,23 +2,19 @@
 template: privacy
 title: "Privacy Policy"
 description: "How LeaseMate collects, uses, stores and protects personal information."
-updated: "31 December 2026 (draft)"
-draft: true
+updated: "1 January 2027"
 ---
-
-> **DRAFT — not in force — published for legal review only.** This document is being reviewed by a Victorian tenancy lawyer and is not yet in force. Items marked PLACEHOLDER are still to be confirmed.
 
 # LeaseMate Privacy Policy
 
-**Last updated:** 31 December 2026 (draft)
+**Last updated:** 1 January 2027
 
 ## 1. Who we are
 
-LeaseMate is an online service for managing house and room leases. It is provided by **Singleton Software Pty Ltd as trustee for the Singleton Trust** (ABN 80 117 420 830, ACN [PLACEHOLDER: ACN]), trading as Singleton SD ("**Singleton**", "**we**", "**us**", "**our**").
+LeaseMate is an online service for managing house and room leases. It is provided by **Singleton Software Pty Ltd as trustee for the Singleton Trust** (ABN 80 117 420 830, ACN 651 105 207), trading as Singleton SD ("**Singleton**", "**we**", "**us**", "**our**").
 
-- Registered address: [PLACEHOLDER: registered address]
+- Registered address: 11 Arylide Walk, Wollert VIC 3750, Australia
 - Email: support@leasemate.singletonsd.com
-- Phone: [PLACEHOLDER: contact phone]
 
 We are based in Victoria, Australia. This policy explains how we handle personal information under the *Privacy Act 1988* (Cth) and the Australian Privacy Principles (**APPs**). Singleton may be a small business under the Privacy Act, but we have chosen to comply with the Australian Privacy Principles.
 
@@ -30,6 +26,8 @@ LeaseMate is used by:
 - **Customer users**: the customer and the people the customer invites, such as admins, house managers (often outside real estate agents) and viewers.
 - **Leads and tenants**: people who enquire about, apply for, inspect or rent a property or room managed by a customer through LeaseMate.
 - **Visitors**: people who visit our website or contact our support team.
+
+LeaseMate is not open for accounts yet. Until it opens, we collect information only through our website, the waitlist, our emails and our support team. The parts of this policy about accounts, sign-in, leads, tenants, contracts and identity documents apply from the day LeaseMate opens.
 
 ## 3. Our role: who is responsible for what
 
@@ -162,7 +160,8 @@ Each customer's data is kept separate. One customer cannot see another customer'
 | Cloudflare Turnstile | Bot protection on website forms | Third-party provider |
 | Microsoft Azure Key Vault | Secure storage of system secrets and keys | Third-party provider; Azure Australia East region (Sydney, Australia) |
 | Oracle Cloud | Server hosting for LeaseMate | Self-managed server on Oracle Cloud infrastructure, Melbourne region (Melbourne, Australia) |
-| Google Drive | Storage of encrypted offsite backups | Third-party provider; backups are encrypted before they leave our server |
+| Google Drive | Storage of encrypted offsite backups, every night | Third-party provider; backups are encrypted before they leave our server |
+| Cloudflare R2 | Storage of a second encrypted copy of our backups, every week | Third-party provider; backups are encrypted before they leave our server |
 
 ## 9. Overseas disclosure
 
@@ -170,9 +169,11 @@ LeaseMate's main server is hosted in Australia (Oracle Cloud, Melbourne), and ou
 
 Some of our other service providers may store or process personal information outside Australia:
 
-- **Encrypted offsite backups (Google Drive):** our nightly backups are encrypted on our server before they are uploaded, and the encryption keys are not kept on that server. Google does not guarantee where this storage is located, so the backups may be stored in [PLACEHOLDER: confirm countries where Google Drive may store backups].
-- **Email delivery (Forward Email):** [PLACEHOLDER: countries where Forward Email processes data]
-- **Sign-in and bot protection (Google, Microsoft, Cloudflare Turnstile):** [PLACEHOLDER: countries where Cloudflare, Google and Microsoft process data for these services]
+- **Encrypted offsite backups (Google Drive):** our nightly backups are encrypted on our server before they are uploaded, and the encryption keys are not kept on that server. Google does not guarantee where this storage is located. Google's list of its data centres, including some that are still being built, names the United States, Austria, Belgium, Chile, Denmark, Finland, Germany, India, Ireland, Japan, Malaysia, the Netherlands, Norway, Singapore, Sweden, Taiwan, Thailand, the United Kingdom and Uruguay, so the backups may be stored in any of these.
+- **Second copy of our backups (Cloudflare R2):** the same encrypted backups are copied to Cloudflare every week. We asked Cloudflare to store them in the Oceania region, but Cloudflare does not guarantee that location.
+- **Email delivery (Forward Email):** Forward Email processes our emails outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
+- **Bot protection (Cloudflare Turnstile):** Cloudflare's privacy policy says it primarily stores information in the United States and the European Economic Area, and may transfer and access it from other countries in which the Cloudflare Group has operations.
+- **Sign-in (Google and Microsoft):** Google's privacy policy says it may process information on servers outside the country where you live; its data centres are in the countries listed above for backups. Microsoft's privacy statement says it typically stores personal data in your region or in the United States. It names data centres in Australia, Austria, Brazil, Canada, Finland, France, Germany, Hong Kong, India, Ireland, Japan, Korea, Luxembourg, Malaysia, the Netherlands, Singapore, South Africa, the United Kingdom and the United States.
 - **Website hosting (GitHub Pages):** GitHub logs and stores visitors' IP addresses for security purposes. Its privacy statement says it stores and processes personal data in a variety of locations, including the United States.
 
 Before disclosing personal information overseas, we take reasonable steps to make sure the recipient handles it in a way consistent with the APPs, as required by APP 8.
@@ -187,7 +188,7 @@ We take reasonable steps to protect personal information from misuse, interferen
 - encrypting data in transit using TLS (HTTPS);
 - encrypting the server disk at rest (AES-256, with keys managed by the hosting provider). Our databases and uploaded files, including ID documents and signed contracts, are stored on this encrypted disk;
 - storing system secrets in Microsoft Azure Key Vault;
-- nightly offsite backups, encrypted on our server before upload (the encryption keys are not kept on that server); and
+- offsite backups, encrypted on our server before upload (the encryption keys are not kept on that server); and
 - deleting or de-identifying information when it is no longer needed.
 
 No system is completely secure, but we work to keep LeaseMate safe and act quickly if something goes wrong.
@@ -213,10 +214,10 @@ Victorian law requires identified renter information to be destroyed or permanen
 - **Signed contracts** that are not on a legal hold are kept for as long as the customer keeps them in LeaseMate, subject to the 3-year cap and the rules above.
 - **Audit logs** of actions in LeaseMate are kept for as long as the related record, subject to the same maximums.
 - **Waitlist details and the record of your consent:** see section 4.4.
-- **Support chats:** [PLACEHOLDER: support chat retention period]
+- **Support chats:** If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them.
 - **Visit counts and error reports from our website:** we do not put your name or email address in visit counts. They have no fixed time limit: we keep them until we delete them. Error reports are kept for no more than 31 days.
-- **Logs:** the copy of our server logs at Grafana Cloud is kept for no more than 31 days.
-- **Backups:** we keep encrypted backups so we can restore LeaseMate if something goes wrong. We do not use them for anything else. Daily backups are kept for 35 days. After that they are deleted automatically and permanently, without going to a trash folder.
+- **Logs:** the copy of our server logs at Grafana Cloud is kept for no more than 31 days. Our own server has no fixed time limit for its log. The log has a size limit: when it is full, the oldest entries are deleted.
+- **Backups:** we keep encrypted backups so we can restore LeaseMate if something goes wrong. We do not use them for anything else. No copy is kept for more than 35 days: after that it is deleted automatically and permanently. The weekly copy at Cloudflare R2 is deleted after 14 days.
 
 **When information is deleted**, it is removed from LeaseMate's live systems at the time stated above. Copies in our backups are removed as those backups are automatically deleted, which takes up to 35 days. Until then the copies stay encrypted and are only used if we need to restore the service. We do not use backups to restore information that has already been deleted.
 
@@ -233,7 +234,7 @@ We will respond within a reasonable time, usually within 30 days. We may need to
 If you have a concern about how we handle personal information, please contact us first:
 
 - Email: support@leasemate.singletonsd.com
-- Post: [PLACEHOLDER: registered address]
+- Post: 11 Arylide Walk, Wollert VIC 3750, Australia
 
 We will acknowledge your complaint and aim to respond within 30 days.
 
@@ -253,7 +254,6 @@ We may update this policy from time to time. We will post the updated version on
 ## 16. Contact us
 
 Singleton Software Pty Ltd as trustee for the Singleton Trust
-ABN 80 117 420 830
-[PLACEHOLDER: registered address]
+ABN 80 117 420 830, ACN 651 105 207
+11 Arylide Walk, Wollert VIC 3750, Australia
 Email: support@leasemate.singletonsd.com
-Phone: [PLACEHOLDER: contact phone]
