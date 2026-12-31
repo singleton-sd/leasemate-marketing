@@ -202,6 +202,7 @@ test("both privacy pages say the same about visit counts, error reports and the 
   for (const start of [
     "We use Umami, which we host ourselves",
     "If a form or its bot check fails",
+    "Our server logs the requests it gets",
     "The chat sets a cookie in your browser",
     "They have no fixed time limit",
     "If early access is not ready within 12 months",
@@ -217,6 +218,7 @@ test("both privacy pages say the same about visit counts, error reports and the 
   // What the visit counts and the browser storage really hold (#54).
   for (const page of [policy, notice]) {
     assert.match(page, /the role you choose on the contact form/);
+    assert.match(page, /your IP address or a coded form of it/);
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
       page,

@@ -27,6 +27,8 @@ We use Umami, which we host ourselves, to count visits to this website. It recor
 
 If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
 
+Our server logs the requests it gets when this website counts a visit, loads the chat or sends a form. A log entry has the time, the address requested, your browser details, and your IP address or a coded form of it. We use these logs to keep our services running and secure. Grafana Cloud stores a copy in Australia for no more than 31 days. That copy does not show your IP address itself.
+
 ## Why we collect it
 
 We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. We may also email you once to confirm that you are on the waitlist. Both emails tell you who we are and include an unsubscribe link. You do not need to tick the optional box to receive them.
@@ -35,7 +37,7 @@ Joining the waitlist also entitles you to a founding member discount: your first
 
 If you tick the optional box (unticked by default), we will also email occasional news, tips and offers about LeaseMate until you unsubscribe. Those emails identify us by our legal name and ABN, tell you how to contact us, and include an unsubscribe link. You can also reply "unsubscribe" or email support@leasemate.singletonsd.com.
 
-We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits and running the chat, as described above, and using your IP address to limit how often our forms can be sent, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
+We use the link or post that brought you here to understand how people found the waitlist. Apart from counting visits, running the chat and keeping server logs, as described above, and using your IP address to limit how often our forms can be sent, we use your IP address and browser details only as part of the record of your consent, so we can show who agreed to join, when, and from where, if we need to. We use Turnstile only to stop automated sign-ups. We never use lead, applicant or tenant information (about people who deal with our customers through LeaseMate) for marketing.
 
 ## Who we share with, and overseas disclosure
 
@@ -47,7 +49,7 @@ Cloudflare's privacy policy says it primarily stores information in the United S
 
 This website is hosted on GitHub Pages. GitHub logs and stores visitors' IP addresses for security purposes. Its privacy statement says it stores and processes personal data in a variety of locations, including the United States.
 
-Grafana Cloud, a third-party provider, receives the error reports described above and stores them in Australia.
+Grafana Cloud, a third-party provider, receives the error reports and the copy of our server logs described above and stores them in Australia.
 
 Before we disclose personal information to an overseas recipient, we take reasonable steps to make sure the recipient handles it in a way consistent with the Australian Privacy Principles, as required by APP 8.
 
