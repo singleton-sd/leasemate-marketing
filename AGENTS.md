@@ -18,8 +18,8 @@ key is public config and may be committed as an Actions variable name only.
 
 ## Visual review gate
 
-`visual-review` in `preview.yml` compares PR screenshots with the PR base and
-fails on changed or new routes until a reviewer adds the `visual-accepted`
+`visual / visual-review` in `visual.yml` compares PR screenshots with the PR base
+and fails on changed or new routes until a reviewer adds the `visual-accepted`
 label. The label only counts for screenshots taken before it was added: after a
 new push with visual changes, it must be removed and added again.
 
@@ -33,9 +33,9 @@ Site source is any change under:
 - `src/`, `public/`, `scripts/`
 - `astro.config.mjs`, `tsconfig.json`, any Tailwind or PostCSS config
 - `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`
-- the visual gate itself: `tests/visual.mjs`, `tests/visual-gate.mjs`,
-  `tests/visual-report-html.mjs`, `tests/visual-status.mjs`,
-  `tests/visual-context.mjs`
+- the visual gate itself: `.github/workflows/visual.yml`, `tests/visual.mjs`,
+  `tests/visual-gate.mjs`, `tests/visual-report-html.mjs`,
+  `tests/visual-status.mjs`, `tests/visual-context.mjs`
 
 If any of these change, a person reviews the visual report and adds the label.
 

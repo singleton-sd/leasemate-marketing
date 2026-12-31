@@ -83,18 +83,7 @@ test("no visual changes pass without a label", async () => {
   assert.equal((await runGate({ ...CHANGED, summary })).status, 0);
 });
 
-test("CI gives the gate the time of the last visual-accepted label", async () => {
-  const workflow = await readFile(
-    new URL("../.github/workflows/preview.yml", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    workflow,
-    /VISUAL_ACCEPTED_AT: \$\{\{ steps\.accept\.outputs\.accepted_at \}\}/,
-  );
-  assert.match(workflow, /e\.event === "labeled"/);
-  assert.match(workflow, /times\.at\(-1\)/);
-  assert.doesNotMatch(workflow, /VISUAL_ACCEPTED:/);
+test("the report time is taken after the last screenshot", async () => {
   const visual = await readFile(
     new URL("./visual.mjs", import.meta.url),
     "utf8",

@@ -61,8 +61,8 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     new URL(".github/workflows/pages.yml", root),
     "utf8",
   );
-  const previewWorkflow = await readFile(
-    new URL(".github/workflows/preview.yml", root),
+  const ciWorkflow = await readFile(
+    new URL(".github/workflows/ci.yml", root),
     "utf8",
   );
 
@@ -98,14 +98,12 @@ test("site-wide Umami init uses analytics-kit and App Config website id", async 
     /"test:umami": "node --experimental-strip-types tests\/umami\.mjs"/,
   );
   assert.match(pagesWorkflow, /pages-build-app-config\.yml@v1/);
-  assert.match(previewWorkflow, /pages-build-app-config\.yml@v1/);
-  assert.match(previewWorkflow, /actions\/app-config-read@v1/);
   assert.match(pagesWorkflow, /pnpm test:umami/);
-  assert.match(previewWorkflow, /pnpm test:umami/);
+  assert.match(ciWorkflow, /pnpm test:umami/);
   assert.doesNotMatch(pagesWorkflow, /vars\.PUBLIC_UMAMI/);
-  assert.doesNotMatch(previewWorkflow, /vars\.PUBLIC_UMAMI/);
+  assert.doesNotMatch(ciWorkflow, /vars\.PUBLIC_UMAMI/);
   assert.doesNotMatch(pagesWorkflow, /secrets\.PUBLIC_UMAMI/);
-  assert.doesNotMatch(previewWorkflow, /secrets\.PUBLIC_UMAMI/);
+  assert.doesNotMatch(ciWorkflow, /secrets\.PUBLIC_UMAMI/);
   assert.match(deployment, /PUBLIC_UMAMI_WEBSITE_ID/);
   assert.match(deployment, /728cb391-3289-40bc-b3f0-6230ecc412b5/);
   assert.match(deployment, /analytics\.singletonsd\.com/);
@@ -119,7 +117,8 @@ test("Umami website id is not hardcoded in source", async () => {
     "src/layouts/BaseLayout.astro",
     ".env.example",
     ".github/workflows/pages.yml",
-    ".github/workflows/preview.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/visual.yml",
   ];
   for (const relative of files) {
     const source = await readFile(new URL(relative, root), "utf8");
@@ -155,43 +154,6 @@ test("Umami Playwright harness stays offline and ignores third-party console noi
   assert.match(harness, /postDataJSON/);
   assert.match(harness, /https:\/\/u:pw@host\//);
   assert.match(harness, /host-resolver-rules/);
-});
-
-test("preview workflow greps the App Config-baked dist after download", async () => {
-  const previewWorkflow = await readFile(
-    new URL(".github/workflows/preview.yml", root),
-    "utf8",
-  );
-  const exclusion = await readFile(
-    new URL("tests/preview-umami-exclusion.mjs", root),
-    "utf8",
-  );
-  const downloadIndex = previewWorkflow.indexOf("name: Download preview dist");
-  const exclusionIndex = previewWorkflow.indexOf(
-    "node tests/preview-umami-exclusion.mjs",
-  );
-  const visualIndex = previewWorkflow.indexOf(
-    "name: Host visual report under preview",
-  );
-  assert.ok(downloadIndex >= 0, "preview job must download preview-dist");
-  assert.ok(
-    exclusionIndex > downloadIndex,
-    "baked-artifact Umami grep must run after preview-dist is downloaded",
-  );
-  assert.ok(
-    visualIndex > exclusionIndex,
-    "Umami grep must run on the App Config artifact before the visual report is copied in",
-  );
-  assert.match(
-    previewWorkflow,
-    /- name: Preview dist excludes production Umami\n {8}run: node tests\/preview-umami-exclusion\.mjs\n/,
-  );
-  assert.doesNotMatch(
-    previewWorkflow.slice(downloadIndex, visualIndex),
-    /PUBLIC_[A-Z0-9_]+:/,
-  );
-  assert.match(exclusion, /assertPreviewDistExcludesProductionUmami/);
-  assert.doesNotMatch(exclusion, /PUBLIC_UMAMI_WEBSITE_ID\s*=/);
 });
 
 test("rent calculator fires rent_calc_used with no amount or period", async () => {

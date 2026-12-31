@@ -95,7 +95,7 @@ jobs:
           folder: dist
           clean: true
           clean-exclude: pr-preview
-          # The action force-pushes by default, which drops a preview pushed to
+          # The action force-pushes by default, which drops anything pushed to
           # gh-pages while this job runs. Without it, a rejected push is
           # rebased on the new gh-pages and tried again.
           force: false
@@ -116,5 +116,5 @@ jobs:
             fi
             sleep 5
           done
-          echo "::error::No gh-pages commit for this run. The push failed; run this job again."
+          echo "::error::Could not find a gh-pages commit for this run. Check gh-pages, or run this job again."
           exit 1
