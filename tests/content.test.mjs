@@ -170,7 +170,7 @@ test("the privacy policy is in force and the terms are still a draft", async () 
     privacy,
     /description: "How LeaseMate collects, uses, stores and protects personal information\."/,
   );
-  // Pato chose these contact details, without a phone (engineering#685).
+  // Pato chose these contact details, without a phone.
   for (const page of [privacy, terms]) {
     assert.match(page, /ACN 651 105 207/);
     assert.match(page, /11 Arylide Walk, Wollert VIC 3750/);
@@ -235,6 +235,10 @@ test("both privacy pages say the same about visit counts, error reports and the 
       page,
       /Cloudflare R2.* in the Oceania region, but Cloudflare does not guarantee that location, so (they|it) may be stored in another region where Cloudflare operates, including the United States and the European Economic Area\./,
     );
+    assert.match(
+      page,
+      /If you send us an enquiry after you unsubscribe, we keep the details we need to answer it while it is open\./,
+    );
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
       page,
@@ -288,6 +292,29 @@ test("both privacy pages say the same about visit counts, error reports and the 
   );
   assert.match(notice, /Error reports are kept for no more than 31 days/);
   assert.doesNotMatch(policy, /PLACEHOLDER: analytics or cookies/);
+});
+
+test("the privacy policy says what stays after a deletion and a restore", async () => {
+  const policy = await readFile(privacyContentPath, "utf8");
+  for (const sentence of [
+    "Applications and contact details are not placed on a legal hold unless they form part of a tax, dispute, court or renter-consent record under the holds below.",
+    "We do not restore that person's deleted information from backups, except as described below if we have to restore the whole service.",
+    "You can ask us to delete them, and we will do so unless we need to keep a record by law, to honour an unsubscribe or to show what you agreed to.",
+    "If our backups fail, we keep the older copies until we have enough new ones.",
+    "if we ever have to restore the whole service from a backup, we will delete that information again as soon as reasonably practicable.",
+  ]) {
+    assert.ok(policy.includes(sentence), sentence);
+  }
+  // The waitlist notice points to the list of countries in this section.
+  assert.match(policy, /^## 9\. .*overseas/im);
+  const notice = await readFile(
+    new URL("../src/content/pages/waitlist-privacy.md", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    notice,
+    /\(see section 9 of our \[Privacy Policy\]\(\/privacy\)/,
+  );
 });
 
 test("each privacy page has the date of its consent version", async () => {
