@@ -2,12 +2,12 @@
 template: waitlist-privacy
 title: "LeaseMate Waitlist Privacy Notice"
 description: "How LeaseMate uses the details you give when you join the waitlist, including early-access and optional marketing emails."
-updated: "31 December 2026"
+updated: "2 January 2027"
 ---
 
 # LeaseMate Waitlist Privacy Notice
 
-**Last updated:** 31 December 2026
+**Last updated:** 2 January 2027
 
 ## Who we are
 
@@ -41,7 +41,7 @@ We use the link or post that brought you here to understand how people found the
 
 ## Who we share with, and overseas disclosure
 
-We store waitlist sign-ups in Twenty. We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails. We host both ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1). Our nightly backups are encrypted on our server and then stored with Google Drive, which may keep them outside Australia.
+We store waitlist sign-ups in Twenty. We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails. We host both ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1). Our nightly backups are encrypted on our server and then stored with Google Drive, which may keep them outside Australia (see section 9 of our [Privacy Policy](/privacy) for the countries Google lists). Every week we also store an encrypted copy with Cloudflare R2. We asked Cloudflare to keep that copy in the Oceania region, but Cloudflare does not guarantee that location, so it may be stored in another region where Cloudflare operates, including the United States and the European Economic Area.
 
 Forward Email sends our emails and processes them outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
 
@@ -57,11 +57,17 @@ We do not sell your personal information.
 
 ## Unsubscribe and how long we keep it
 
-You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details, except what we list here. We keep your email address, and when and how you unsubscribed, so that we do not email you again. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details. Unsubscribing does not cancel the founding member discount if you create your account before early access closes.
+You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details, except what we list here. We keep your email address, and when and how you unsubscribed, so that we do not email you again. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details. If you send us an enquiry after you unsubscribe, we keep the details we need to answer it while it is open. Unsubscribing does not cancel the founding member discount if you create your account before early access closes.
 
 If early access is not ready within 12 months of the day you join the waitlist, we will delete your waitlist details (including your name, organisation, and the link or post that brought you here) and we will not email you. We keep only your email address, the fact that the 12 months ended, and the record of your consent described above. We keep the email address and that fact so that we do not email you by mistake. We keep the record of your consent for 3 years after the 12 months end.
 
 Visit counts are separate from your waitlist details. We do not put your name or email address in them. They have no fixed time limit: we keep them until we delete them. Error reports are kept for no more than 31 days.
+
+The copy of our server logs at Grafana Cloud is kept for no more than 31 days. Our own server has no fixed time limit for its log. The log has a size limit: when it is full, the oldest entries are deleted.
+
+Support chats are also separate from your waitlist details. If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them. If you never send a message, we delete the record of your browser 12 months after your last visit.
+
+Copies of deleted information stay in our encrypted backups until those backups are deleted, which normally takes up to 35 days.
 
 ## Access, correction and complaints
 
