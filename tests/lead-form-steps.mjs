@@ -430,7 +430,16 @@ async function assertFailedSubmitKeepsAnswers(browser, origin, form) {
   const error = page.locator(`[data-${form}-form-error]`);
   try {
     await fillLeadForm(page, form);
-    await submitLeadForm(page, form);
+    if (form === "contact") {
+      // Enter on a checkbox keeps the focus in the fields during the request,
+      // which once emptied the focused field.
+      await page
+        .locator("[data-contact-form-submit]:not([disabled])")
+        .waitFor();
+      await page.locator("#contact-consent").press("Enter");
+    } else {
+      await submitLeadForm(page, form);
+    }
     await error.waitFor();
     await goBackTo(page, form, FORM_STEPS[form][0]);
     assert.equal(await error.isHidden(), true, "no old error on other steps");
