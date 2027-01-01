@@ -2,7 +2,7 @@
 template: terms
 title: "Terms of Service"
 description: "The terms that apply when you use LeaseMate."
-updated: "1 January 2027 (draft)"
+updated: "2 January 2027 (draft)"
 draft: true
 ---
 
@@ -10,7 +10,7 @@ draft: true
 
 # LeaseMate Terms of Service
 
-**Last updated:** 1 January 2027 (draft)
+**Last updated:** 2 January 2027 (draft)
 
 ## 1. About these terms
 
@@ -165,6 +165,6 @@ These terms are governed by the laws of Victoria, Australia. You and we submit t
 ## 21. Contact us
 
 Singleton Software Pty Ltd as trustee for the Singleton Trust
-ABN 80 117 420 830
+ABN 80 117 420 830, ACN 651 105 207
 11 Arylide Walk, Wollert VIC 3750, Australia
 Email: support@leasemate.singletonsd.com

@@ -2,12 +2,12 @@
 template: privacy
 title: "Privacy Policy"
 description: "How LeaseMate collects, uses, stores and protects personal information."
-updated: "1 January 2027"
+updated: "2 January 2027"
 ---
 
 # LeaseMate Privacy Policy
 
-**Last updated:** 1 January 2027
+**Last updated:** 2 January 2027
 
 ## 1. Who we are
 
@@ -170,7 +170,7 @@ LeaseMate's main server is hosted in Australia (Oracle Cloud, Melbourne), and ou
 Some of our other service providers may store or process personal information outside Australia:
 
 - **Encrypted offsite backups (Google Drive):** our nightly backups are encrypted on our server before they are uploaded, and the encryption keys are not kept on that server. Google does not guarantee where this storage is located. Google's list of its data centres, including some that are still being built, names the United States, Austria, Belgium, Chile, Denmark, Finland, Germany, India, Ireland, Japan, Malaysia, the Netherlands, Norway, Singapore, Sweden, Taiwan, Thailand, the United Kingdom and Uruguay, so the backups may be stored in any of these.
-- **Weekly copy of our backups (Cloudflare R2):** the same encrypted backups are copied to Cloudflare every week. We asked Cloudflare to store them in the Oceania region, but Cloudflare does not guarantee that location.
+- **Weekly copy of our backups (Cloudflare R2):** the same encrypted backups are copied to Cloudflare every week. We asked Cloudflare to store them in the Oceania region, but Cloudflare does not guarantee that location, so they may be stored in another region where Cloudflare operates, including the United States and the European Economic Area.
 - **Email delivery (Forward Email):** Forward Email processes our emails outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
 - **Bot protection (Cloudflare Turnstile):** Cloudflare's privacy policy says it primarily stores information in the United States and the European Economic Area, and may transfer and access it from other countries in which the Cloudflare Group has operations.
 - **Sign-in (Google and Microsoft):** Google's privacy policy says it may process information on servers outside the country where you live; its data centres are in the countries listed above for backups. Microsoft's privacy statement says it typically stores personal data in your region or in the United States. It names data centres in Australia, Austria, Brazil, Canada, Finland, France, Germany, Hong Kong, India, Ireland, Japan, Korea, Luxembourg, Malaysia, the Netherlands, Singapore, South Africa, the United Kingdom and the United States.
@@ -197,7 +197,7 @@ No system is completely secure, but we work to keep LeaseMate safe and act quick
 
 Victorian law requires identified renter information to be destroyed or permanently de-identified within 3 years after a tenancy ends, unless a law or a court or tribunal order requires it to be kept, or the renter has agreed in writing (*Residential Tenancies Act 1997* (Vic) s 505BC).
 
-- **ID documents, applications and contact details:** ID documents and unsuccessful applications follow the timetable in section 7. Applications and contact details are never placed on a legal hold, subject to the holds below where they form part of a tax, dispute, court or consent record. When a person is deleted from a customer's account (where deletion is allowed), or a customer account is deleted after its grace period, ID scans, applications and contact details that are not on a hold are deleted at once (and then removed from backups as described below). Unless one of the legal holds below applies, identified renter information is destroyed or de-identified 3 years after the tenancy ends (30 days for unsuccessful applicants, or up to 6 months with the applicant's written consent), as above.
+- **ID documents, applications and contact details:** ID documents and unsuccessful applications follow the timetable in section 7. Applications and contact details are not placed on a legal hold unless they form part of a tax, dispute, court or renter-consent record under the holds below. When a person is deleted from a customer's account (where deletion is allowed), or a customer account is deleted after its grace period, ID scans, applications and contact details that are not on a hold are deleted at once (and then removed from backups as described below). Unless one of the legal holds below applies, identified renter information is destroyed or de-identified 3 years after the tenancy ends (30 days for unsuccessful applicants, or up to 6 months with the applicant's written consent), as above.
 - **Legal holds.** Some tenancy records may have to be kept even if other information about a person is deleted. LeaseMate keeps identified tenancy records for up to 3 years after a tenancy ends, then de-identifies them, except where a specific hold applies:
   - **RTA_RENT_RECORD:** rent payment records, kept for at least 12 months.
   - **RTA_DEFAULT_MAX:** identified renter data, destroyed or de-identified 3 years after the tenancy ends. This cap also applies to all other lead and tenant data, except where one of the holds below applies.
@@ -215,12 +215,12 @@ Victorian law requires identified renter information to be destroyed or permanen
 - **Audit logs** of actions in LeaseMate are kept for as long as the related record, subject to the same maximums.
 - **Waitlist details and the record of your consent:** see section 4.4.
 - **Support chats:** If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them. If you never send a message, we delete the record of your browser 12 months after your last visit.
-- **Contact form enquiries and support emails:** we keep them for as long as we need them to answer you and to keep a record of the enquiry. You can ask us to delete them.
+- **Contact form enquiries and support emails:** we keep them for as long as we need them to answer you and to keep a record of the enquiry. You can ask us to delete them, and we will do so unless we need to keep a record by law or to honour an unsubscribe.
 - **Visit counts and error reports from our website:** we do not put your name or email address in visit counts. They have no fixed time limit: we keep them until we delete them. Error reports are kept for no more than 31 days.
 - **Logs:** the copy of our server logs at Grafana Cloud is kept for no more than 31 days. Our own server has no fixed time limit for its log. The log has a size limit: when it is full, the oldest entries are deleted.
 - **Backups:** we keep encrypted backups so we can restore LeaseMate if something goes wrong. We do not use them for anything else. We normally delete each copy within 35 days, automatically and permanently. If our backups fail for a long time, we keep the most recent older copies until we have enough new ones. The weekly copy at Cloudflare R2 is deleted after 14 days. We also keep an encrypted copy on another machine that we run ourselves.
 
-**When information is deleted**, it is removed from LeaseMate's live systems at the time stated above. Copies in our backups are removed as those backups are automatically deleted, which normally takes up to 35 days. Until then the copies stay encrypted and are only used if we need to restore the service. We do not use backups to restore information that has already been deleted.
+**When information is deleted**, it is removed from LeaseMate's live systems at the time stated above. Copies in our backups are removed as those backups are automatically deleted, which normally takes up to 35 days. Until then the copies stay encrypted and are only used if we need to restore the service. We do not use backups to restore information that has already been deleted; if we ever have to restore the whole service from a backup, we will delete that information again as soon as reasonably practicable.
 
 ## 12. Accessing and correcting your information
 

@@ -233,7 +233,7 @@ test("both privacy pages say the same about visit counts, error reports and the 
     );
     assert.match(
       page,
-      /Cloudflare R2.* in the Oceania region, but Cloudflare does not guarantee that location\./,
+      /Cloudflare R2.* in the Oceania region, but Cloudflare does not guarantee that location, so (they|it) may be stored in another region where Cloudflare operates, including the United States and the European Economic Area\./,
     );
     // The consent record stays after an unsubscribe (engineering#811).
     assert.match(
@@ -330,7 +330,7 @@ test("waitlist privacy notice is published without a draft banner", async () => 
   assert.doesNotMatch(content, /^draft:\s*true$/m);
   assert.doesNotMatch(content, /DRAFT — not in force/);
   assert.match(content, /# LeaseMate Waitlist Privacy Notice/);
-  assert.match(content, /\*\*Last updated:\*\* 1 January 2027/);
+  assert.match(content, /\*\*Last updated:\*\* 2 January 2027/);
   // Both run on the live site, so the notice must name them (#54).
   assert.match(content, /We use Umami, which we host ourselves/);
   assert.match(content, /error report to Grafana Cloud/);

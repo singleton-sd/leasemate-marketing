@@ -2,12 +2,12 @@
 template: waitlist-privacy
 title: "LeaseMate Waitlist Privacy Notice"
 description: "How LeaseMate uses the details you give when you join the waitlist, including early-access and optional marketing emails."
-updated: "1 January 2027"
+updated: "2 January 2027"
 ---
 
 # LeaseMate Waitlist Privacy Notice
 
-**Last updated:** 1 January 2027
+**Last updated:** 2 January 2027
 
 ## Who we are
 
@@ -41,7 +41,7 @@ We use the link or post that brought you here to understand how people found the
 
 ## Who we share with, and overseas disclosure
 
-We store waitlist sign-ups in Twenty. We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails. We host both ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1). Our nightly backups are encrypted on our server and then stored with Google Drive, which may keep them outside Australia. Every week we also store an encrypted copy with Cloudflare R2. We asked Cloudflare to keep that copy in the Oceania region, but Cloudflare does not guarantee that location.
+We store waitlist sign-ups in Twenty. We also keep your name, email address and consent details in Listmonk, which sends our waitlist emails. We host both ourselves on an Oracle Cloud server in Melbourne, Australia (region ap-melbourne-1). Our nightly backups are encrypted on our server and then stored with Google Drive, which may keep them outside Australia (see section 9 of our [Privacy Policy](/privacy) for the countries Google lists). Every week we also store an encrypted copy with Cloudflare R2. We asked Cloudflare to keep that copy in the Oceania region, but Cloudflare does not guarantee that location, so it may be stored in another region where Cloudflare operates, including the United States and the European Economic Area.
 
 Forward Email sends our emails and processes them outside Australia. Its documentation says its servers are located primarily in Denver, Colorado, United States. Its data processing agreement lists hosting providers in the United States and the United Kingdom.
 
