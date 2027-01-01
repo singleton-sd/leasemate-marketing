@@ -337,6 +337,44 @@ async function assertBackKeepsAnswers(browser, origin, form) {
   }
 }
 
+/**
+ * Reading the privacy page that the consent box links to keeps the step and the
+ * answers: Back from another page would start the form again.
+ */
+async function assertPrivacyLinkKeepsTheForm(browser, origin, form) {
+  const { context, page, posts } = await openForm(browser, origin, form);
+  const step = form === "waitlist" ? "consent" : "details";
+  try {
+    await fillLeadForm(page, form, {}, step);
+    await formStep(page, form, step).waitFor();
+    const links = formStep(page, form, step).locator('a[href*="privacy"]');
+    assert.equal(await links.count(), form === "waitlist" ? 2 : 1);
+    for (const link of await links.all()) {
+      const opened = context.waitForEvent("page", { timeout: 5_000 });
+      await link.click();
+      const tab = await opened;
+      await tab.waitForURL(/privacy/);
+      await tab.close();
+      const hint = await link.getAttribute("aria-describedby");
+      assert.match(
+        await page.locator(`#${hint}`).textContent(),
+        /Opens in a new tab/,
+      );
+      assert.equal(await formStep(page, form, step).isVisible(), true);
+    }
+    for (const rest of FORM_STEPS[form].slice(FORM_STEPS[form].indexOf(step))) {
+      await answerStep(page, form, rest);
+      if (rest !== FORM_STEPS[form].at(-1)) await pressNext(page, form);
+    }
+    await submitLeadForm(page, form);
+    await page.locator(`[data-${form}-form-success]:not([hidden])`).waitFor();
+    assert.equal(posts.length, 1);
+    assert.match(posts[0].message, /House owner/);
+  } finally {
+    await context.close();
+  }
+}
+
 /** The whole waitlist with the keyboard alone. */
 async function assertWaitlistByKeyboard(browser, origin) {
   const { context, page, posts } = await openForm(browser, origin, "waitlist");
@@ -485,6 +523,8 @@ export async function assertLeadFormSteps(browser, origin, version) {
   await assertQuestionsCanBeSkipped(browser, origin);
   await assertBackKeepsAnswers(browser, origin, "waitlist");
   await assertBackKeepsAnswers(browser, origin, "contact");
+  await assertPrivacyLinkKeepsTheForm(browser, origin, "waitlist");
+  await assertPrivacyLinkKeepsTheForm(browser, origin, "contact");
   await assertWaitlistByKeyboard(browser, origin);
   await assertWrongAnswersStay(browser, origin);
   await assertFailedSubmitKeepsAnswers(browser, origin, "waitlist");

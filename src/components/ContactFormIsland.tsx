@@ -484,7 +484,13 @@ export default function ContactFormIsland({
               />
               <span>
                 I have read the{" "}
-                <a className="text-link" href={privacyHref}>
+                <a
+                  className="text-link"
+                  href={privacyHref}
+                  target="_blank"
+                  rel="noopener"
+                  aria-describedby="contact-new-tab"
+                >
                   <span>Privacy Policy</span>
                   <span aria-hidden="true">→</span>
                 </a>{" "}
@@ -540,6 +546,11 @@ export default function ContactFormIsland({
             canSubmit={canSubmit}
             onBack={onBack}
           />
+          {/* Back from another page starts the form again at step 1, so the
+              notice opens in a new tab. The consent wording stays as it is. */}
+          <span id="contact-new-tab" hidden>
+            Opens in a new tab
+          </span>
           <p className="contact-form__privacy">
             Prefer a shorter signup?{" "}
             <a className="text-link" href={waitlistHref}>

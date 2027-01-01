@@ -17,7 +17,7 @@ LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trus
 
 When you join the waitlist we collect your answers to "Who are you?" and "What is your biggest share-house headache?", your name and email address, your organisation and phone number if you give them, a record of the form wording and boxes you ticked (with the time and page), any later unsubscribe, the link or post that brought you here (UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here), your IP address and browser details at submission, and information Cloudflare Turnstile uses to check the form is submitted by a person, not a bot.
 
-If you do not give your name, email address and the required consent, you cannot join the waitlist. Organisation name and phone number are optional.
+If you do not give your name, email address and the required consent, you cannot join the waitlist. Your answers to "Who are you?" and "What is your biggest share-house headache?", your organisation name and your phone number are optional. You can skip these questions and still join the waitlist on the same terms.
 
 We keep the details of the link or post that brought you here in your browser's storage. We stop using them after 90 days. The next time you visit after that, we delete them and store the details of that visit instead.
 

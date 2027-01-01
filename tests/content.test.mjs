@@ -330,9 +330,13 @@ test("both privacy pages say what the step-by-step forms collect", async () => {
       ),
     ),
   );
-  for (const page of [policy, notice]) {
+  // What we collect and why, and in the notice also that they are optional.
+  for (const [page, mentions] of [
+    [policy, 2],
+    [notice, 3],
+  ]) {
     for (const question of [WAITLIST_ROLE_QUESTION, WAITLIST_HEADACHE_QUESTION])
-      assert.equal(page.split(`"${question}"`).length, 3, question);
+      assert.equal(page.split(`"${question}"`).length - 1, mentions, question);
     assert.match(page, /your organisation and phone number if you give them/);
     assert.match(
       page,
@@ -344,7 +348,10 @@ test("both privacy pages say what the step-by-step forms collect", async () => {
     );
   }
   assert.match(policy, /which steps of the waitlist and contact forms you see/);
-  assert.match(notice, /Organisation name and phone number are optional\./);
+  assert.match(
+    notice,
+    /organisation name and your phone number are optional\./,
+  );
 });
 
 test("each privacy page has the date of its consent version", async () => {

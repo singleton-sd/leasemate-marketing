@@ -440,7 +440,13 @@ export default function WaitlistFormIsland({
               />
               <span>
                 I have read the{" "}
-                <a className="text-link" href={privacyHref}>
+                <a
+                  className="text-link"
+                  href={privacyHref}
+                  target="_blank"
+                  rel="noopener"
+                  aria-describedby="waitlist-new-tab"
+                >
                   LeaseMate Waitlist Privacy Notice
                 </a>{" "}
                 and agree to join the LeaseMate waitlist. LeaseMate will email
@@ -476,7 +482,13 @@ export default function WaitlistFormIsland({
               browser details when you submit the form. You can unsubscribe at
               any time. Unsubscribing does not cancel the founding member
               discount. See our{" "}
-              <a className="text-link" href={privacyHref}>
+              <a
+                className="text-link"
+                href={privacyHref}
+                target="_blank"
+                rel="noopener"
+                aria-describedby="waitlist-new-tab"
+              >
                 LeaseMate Waitlist Privacy Notice
               </a>
               .
@@ -575,6 +587,11 @@ export default function WaitlistFormIsland({
             canSubmit={canSubmit}
             onBack={onBack}
           />
+          {/* Back from another page starts the form again at step 1, so the
+              notice opens in a new tab. The consent wording stays as it is. */}
+          <span id="waitlist-new-tab" hidden>
+            Opens in a new tab
+          </span>
           <p className="contact-form__privacy">
             Prefer to send a longer enquiry?{" "}
             <a className="text-link" href={contactHref}>
