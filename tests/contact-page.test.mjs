@@ -37,6 +37,8 @@ test("contact form posts JSON to the shared lead-intake API", async () => {
   assert.match(island, /buildLeadRequest/);
   assert.match(island, /submitLeadRequest/);
   assert.match(island, /formType: "contact"/);
+  // The privacy policy names the same three things for this box.
+  assert.match(island, /Optional: send me occasional news, tips and offers/);
   assert.match(island, /TurnstileWidget/);
   assert.match(island, /zodResolver|contactFormSchema/);
   assert.match(island, /handleSubmit/);
