@@ -442,8 +442,8 @@ export default function ContactFormIsland({
               {...register("marketingOptIn")}
             />
             <span>
-              Optional: send me occasional news, tips and offers about LeaseMate
-              by email. Unchecked by default.
+              Optional: send me occasional emails with news, tips and offers
+              about LeaseMate. You can unsubscribe at any time.
             </span>
           </label>
           {deliveryConfigured ? (
