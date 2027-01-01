@@ -33,7 +33,7 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
     "@hookform/resolvers": "^5.9.1",
     "@singleton-sd/analytics-kit": "0.4.3",
-    "@singleton-sd/tokens": "1.8.0",
+    "@singleton-sd/tokens": "1.8.1",
     "astro": "^7.2.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
