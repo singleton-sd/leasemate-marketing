@@ -26,8 +26,8 @@ importers:
         specifier: 0.4.3
         version: 0.4.3
       '@singleton-sd/tokens':
-        specifier: 1.8.0
-        version: 1.8.0
+        specifier: 1.8.1
+        version: 1.8.1
       astro:
         specifier: ^7.2.3
         version: 7.4.12(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1)
@@ -1008,8 +1008,8 @@ packages:
     resolution: {integrity: sha512-1idxN3N1WNknDZhPoOwtUEG6hGd4x+pduz6X8yOOub4KDXY+Xo9pzGgNz0RiyT/REfFpnDvcPTSeQ51Dj4LTjA==, tarball: https://registry.npmjs.org/@singleton-sd/analytics-kit/-/analytics-kit-0.4.3.tgz}
     engines: {node: '>=22.12.0'}
 
-  '@singleton-sd/tokens@1.8.0':
-    resolution: {integrity: sha1-6cArgDnJzsJPZyDdjtWDfS1FLc4=, tarball: https://gitlab.com/api/v4/projects/70589530/packages/npm/@singleton-sd/tokens/-/@singleton-sd/tokens-1.8.0.tgz}
+  '@singleton-sd/tokens@1.8.1':
+    resolution: {integrity: sha1-QJrwUSAVhIu3q+jJLFioC+tjXKQ=, tarball: https://gitlab.com/api/v4/projects/70589530/packages/npm/@singleton-sd/tokens/-/@singleton-sd/tokens-1.8.1.tgz}
     engines: {node: 22.x}
 
   '@standard-schema/utils@0.3.0':
@@ -3485,7 +3485,7 @@ snapshots:
       '@grafana/faro-core': 2.16.0
       '@grafana/faro-web-sdk': 2.16.0
 
-  '@singleton-sd/tokens@1.8.0': {}
+  '@singleton-sd/tokens@1.8.1': {}
 
   '@standard-schema/utils@0.3.0': {}
 
