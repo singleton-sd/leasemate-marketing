@@ -122,6 +122,21 @@ function submitReducer(_state: SubmitState, action: SubmitAction): SubmitState {
   }
 }
 
+/**
+ * The answer that a visitor picked in the static page, before React ran. When
+ * react-hook-form takes over a radio, it sets it to the default value.
+ */
+function pickedBeforeReact<Option extends string>(
+  name: "role" | "headache",
+  options: readonly Option[],
+): Option | "" {
+  if (typeof document === "undefined") return "";
+  const picked = document.querySelector<HTMLInputElement>(
+    `[data-waitlist-form] input[name="${name}"]:checked`,
+  );
+  return options.find((option) => option === picked?.value) ?? "";
+}
+
 function Choices({
   name,
   options,
@@ -169,8 +184,8 @@ export default function WaitlistFormIsland({
 
   const defaultValues = useMemo<WaitlistFormDefaultValues>(
     () => ({
-      role: "",
-      headache: "",
+      role: pickedBeforeReact("role", WAITLIST_ROLE_OPTIONS),
+      headache: pickedBeforeReact("headache", WAITLIST_HEADACHE_OPTIONS),
       name: "",
       email: "",
       company: "",
@@ -357,7 +372,9 @@ export default function WaitlistFormIsland({
     deliveryConfigured && Boolean(turnstileToken) && !submitting;
 
   const answers = watch(["role", "headache"]);
-  const skipping = steps.index < answers.length && !answers[steps.index];
+  // The first render has to say the same as the static page.
+  const skipping =
+    steps.index < answers.length && !(steps.ready && answers[steps.index]);
 
   const stepProps = (position: number) => ({
     form: "waitlist",

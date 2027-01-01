@@ -64,8 +64,17 @@ export function useFormSteps<Step extends FormStepDefinition>(
   useEffect(() => {
     // Where the press was that changed the step. None for the keyboard.
     let press: { x: number; y: number } | null = null;
+    let ignoredPress = false;
     const ignore = (event: MouseEvent) => {
       const byPointer = event.detail > 0;
+      // A slow second press can be released after the time is over.
+      const released = event.type === "click" && byPointer && ignoredPress;
+      if (byPointer) ignoredPress = false;
+      if (released) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (performance.now() - changedAt.current > DOUBLE_CLICK_MS) {
         press = byPointer ? { x: event.clientX, y: event.clientY } : null;
         return;
@@ -76,6 +85,7 @@ export function useFormSteps<Step extends FormStepDefinition>(
         event.clientY - press.y,
       );
       if (distance > DOUBLE_CLICK_PX) return;
+      ignoredPress = event.type === "mousedown";
       event.preventDefault();
       event.stopPropagation();
     };

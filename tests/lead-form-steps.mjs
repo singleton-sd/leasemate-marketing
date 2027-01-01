@@ -241,6 +241,18 @@ async function assertDoubleTapMovesOneStep(browser, origin) {
       await assertOnQuestion(page, "waitlist", "details", `a gap of ${gap} ms`);
       assert.equal(posts.length, 0, `a double tap sends at ${gap} ms`);
     }
+    // A slow second press: down within half a second, up after it.
+    await submit.waitFor();
+    await pressBack(page, "waitlist");
+    const next = page.locator("[data-waitlist-form-next]");
+    await next.scrollIntoViewIfNeeded();
+    await next.click();
+    await page.waitForTimeout(250);
+    await page.mouse.down({ clickCount: 2 });
+    await page.waitForTimeout(400);
+    await page.mouse.up({ clickCount: 2 });
+    await page.waitForTimeout(AFTER_PRESS_MS);
+    assert.equal(posts.length, 0, "a slow double click sends");
   } finally {
     await context.close();
   }
@@ -541,6 +553,43 @@ async function assertFailedSubmitKeepsAnswers(browser, origin, form) {
   }
 }
 
+/** On a slow connection the visitor can answer before React runs. */
+async function assertEarlyAnswerIsKept(browser, origin) {
+  const { context, page, posts } = await openForm(browser, origin, "waitlist");
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  try {
+    await page.route(/\/_astro\/.*\.js/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    const answer = page.getByLabel("House owner", { exact: true });
+    await answer.check();
+    const next = page.locator("[data-waitlist-form-next]");
+    assert.equal(await next.isDisabled(), true, "React runs already");
+    release();
+    await page.locator("[data-waitlist-form-next]:not([disabled])").waitFor();
+    assert.equal(await answer.isChecked(), true, "the early answer is gone");
+    assert.equal(await next.innerText(), "Next");
+    await pressNext(page, "waitlist");
+    for (const step of FORM_STEPS.waitlist.slice(1)) {
+      await answerStep(page, "waitlist", step);
+      if (step !== "details") await pressNext(page, "waitlist");
+    }
+    await submitLeadForm(page, "waitlist");
+    await page.locator("[data-waitlist-form-success]:not([hidden])").waitFor();
+    assert.equal(posts.length, 1);
+    assert.match(posts[0].message, /House owner/);
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    release();
+    await context.close();
+  }
+}
+
 /** Without React, a press on Next would put the answers in the address. */
 async function assertNextWaitsForReact(browser, origin) {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -577,4 +626,5 @@ export async function assertLeadFormSteps(browser, origin, version) {
   await assertFailedSubmitKeepsAnswers(browser, origin, "waitlist");
   await assertFailedSubmitKeepsAnswers(browser, origin, "contact");
   await assertNextWaitsForReact(browser, origin);
+  await assertEarlyAnswerIsKept(browser, origin);
 }
