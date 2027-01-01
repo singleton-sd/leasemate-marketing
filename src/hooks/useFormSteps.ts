@@ -15,6 +15,8 @@ export type FormStepDefinition = {
 
 /** The longest time between the clicks of a double click, in most systems. */
 const DOUBLE_CLICK_MS = 500;
+/** How far apart, in pixels, the two taps of a double tap can be. */
+const DOUBLE_CLICK_PX = 30;
 
 /**
  * Shows the steps of a form one at a time, moves the focus to the question of
@@ -57,11 +59,23 @@ export function useFormSteps<Step extends FormStepDefinition>(
   }, [count, name]);
 
   // The second click of a double click on Next lands on the new step. It would
-  // send the form, tick a box or take the focus away from the question.
+  // send the form, tick a box or take the focus away from the question. It is
+  // known by its place and time: `detail` may stay 1 for the taps of a phone.
   useEffect(() => {
+    // Where the press was that changed the step. None for the keyboard.
+    let press: { x: number; y: number } | null = null;
     const ignore = (event: MouseEvent) => {
-      if (event.detail < 2) return;
-      if (performance.now() - changedAt.current > DOUBLE_CLICK_MS) return;
+      const byPointer = event.detail > 0;
+      if (performance.now() - changedAt.current > DOUBLE_CLICK_MS) {
+        press = byPointer ? { x: event.clientX, y: event.clientY } : null;
+        return;
+      }
+      if (!byPointer || press === null) return;
+      const distance = Math.hypot(
+        event.clientX - press.x,
+        event.clientY - press.y,
+      );
+      if (distance > DOUBLE_CLICK_PX) return;
       event.preventDefault();
       event.stopPropagation();
     };

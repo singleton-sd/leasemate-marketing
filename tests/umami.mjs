@@ -20,7 +20,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-import { answerStep, FORM_STEPS, pressNext } from "./lead-form-steps.mjs";
+import {
+  answerStep,
+  FORM_STEPS,
+  pressBack,
+  pressNext,
+} from "./lead-form-steps.mjs";
 import {
   TEST_UMAMI_WEBSITE_ID,
   UMAMI_DOMAINS,
@@ -528,7 +533,7 @@ async function assertFormStepsAreCounted(page, publicOrigin, form, answers) {
     await answerStep(page, form, step, answers);
     await pressNext(page, form);
   }
-  await page.locator(`[data-${form}-form-back]`).click();
+  await pressBack(page, form);
   await pressNext(page, form);
   await page.locator(`[data-form-step="${form}-${steps.at(-1)}"]`).waitFor();
   // The tracker sends a page view 300 ms after a URL change.

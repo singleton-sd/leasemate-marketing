@@ -49,12 +49,20 @@ export function formStep(page, form, step) {
   return page.locator(`[data-form-step="${form}-${step}"]`);
 }
 
+/**
+ * For half a second after a step change, the form ignores a second press in the
+ * same place. No visitor reads and answers a question faster; a script does.
+ */
+const AFTER_PRESS_MS = 550;
+
 export async function pressNext(page, form) {
   await page.locator(`[data-${form}-form-next]:not([disabled])`).click();
+  await page.waitForTimeout(AFTER_PRESS_MS);
 }
 
 export async function pressBack(page, form) {
   await page.locator(`[data-${form}-form-back]`).click();
+  await page.waitForTimeout(AFTER_PRESS_MS);
 }
 
 /** Fills the fields of the step on screen. An answer of `null` leaves it empty. */
@@ -195,6 +203,44 @@ async function assertWaitlistSendsEverythingOnce(browser, origin, version) {
     assert.equal(sent.consentTextVersion, version);
     assert.equal(sent.marketingOptIn, false);
     assert.equal(new URL(page.url()).search, "");
+  } finally {
+    await context.close();
+  }
+}
+
+/** Like `assertDoubleClickOnNextDoesNotSend`, with taps that count as single. */
+async function assertDoubleTapMovesOneStep(browser, origin) {
+  const { context, page, posts } = await openForm(browser, origin, "waitlist", {
+    viewport: { width: 820, height: 1180 },
+  });
+  const tapTwice = async (gap) => {
+    const next = page.locator("[data-waitlist-form-next]");
+    await next.scrollIntoViewIfNeeded();
+    const box = await next.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(x, y, { clickCount: 1 });
+    await page.waitForTimeout(gap);
+    await page.mouse.click(x + 3, y + 3, { clickCount: 1 });
+    await page.waitForTimeout(AFTER_PRESS_MS);
+  };
+  try {
+    await tapTwice(80);
+    await assertOnQuestion(page, "waitlist", "headache", "a double tap");
+    await pressBack(page, "waitlist");
+    // A quick press in another place is an answer, not a second tap.
+    await page.locator("[data-waitlist-form-next]").click();
+    await page.getByLabel("Chasing rent", { exact: true }).click();
+    assert.equal(await page.getByLabel("Chasing rent").isChecked(), true);
+    await pressBack(page, "waitlist");
+    await fillLeadForm(page, "waitlist");
+    const submit = page.locator("[data-waitlist-form-submit]:not([disabled])");
+    for (const gap of [0, 30, 80, 150]) {
+      await submit.waitFor();
+      await pressBack(page, "waitlist");
+      await tapTwice(gap);
+      await assertOnQuestion(page, "waitlist", "details", `a gap of ${gap} ms`);
+      assert.equal(posts.length, 0, `a double tap sends at ${gap} ms`);
+    }
   } finally {
     await context.close();
   }
@@ -519,6 +565,7 @@ async function assertNextWaitsForReact(browser, origin) {
 export async function assertLeadFormSteps(browser, origin, version) {
   await assertWaitlistSendsEverythingOnce(browser, origin, version);
   await assertDoubleClickOnNextDoesNotSend(browser, origin);
+  await assertDoubleTapMovesOneStep(browser, origin);
   await assertQuestionIsNotCovered(browser, origin);
   await assertQuestionsCanBeSkipped(browser, origin);
   await assertBackKeepsAnswers(browser, origin, "waitlist");
