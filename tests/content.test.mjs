@@ -330,7 +330,9 @@ test("each privacy page has the date of its consent version", async () => {
       new URL(`../src/lib/${source}.ts`, import.meta.url),
       "utf8",
     );
-    const [, iso] = code.match(new RegExp(`"${prefix}(\\d{4}-\\d{2}-\\d{2})`));
+    const [, iso] = code.match(
+      new RegExp(`"${prefix}(\\d{4}-\\d{2}-\\d{2})[a-z]?"`),
+    );
     const date = new Intl.DateTimeFormat("en-AU", {
       dateStyle: "long",
       timeZone: "UTC",

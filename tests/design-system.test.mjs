@@ -82,7 +82,12 @@ test("header and footer expose the LeaseMate IA", async () => {
   assert.match(footer, /house owners and lease holders in Victoria/);
   assert.match(footer, /© 2026 LeaseMate/);
   assert.match(footer, /Waitlist Privacy Notice/);
-  assert.match(footer, /waitlist-privacy/);
+  for (const path of ["/privacy", "/waitlist-privacy/", "/terms"]) {
+    assert.ok(
+      footer.includes(`href={withBase("${path}", base)}`),
+      `the footer links to ${path}`,
+    );
+  }
 
   assert.deepEqual(
     primaryNav.map((item) => item.href),
