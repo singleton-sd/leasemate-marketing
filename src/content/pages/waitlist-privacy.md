@@ -67,7 +67,7 @@ The copy of our server logs at Grafana Cloud is kept for no more than 31 days. O
 
 Support chats are also separate from your waitlist details. If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them. If you never send a message, we delete the record of your browser 12 months after your last visit.
 
-Copies of deleted information stay in our encrypted backups until those backups are deleted, which normally takes up to 35 days.
+Copies of deleted information stay in our encrypted backups until those backups are deleted, which normally takes up to 35 days. If our backups fail, we keep the older copies until we have enough new ones.
 
 ## Access, correction and complaints
 

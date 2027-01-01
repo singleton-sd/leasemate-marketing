@@ -151,7 +151,7 @@ Each customer's data is kept separate. One customer cannot see another customer'
 | Keycloak | Sign-in and account security | Self-hosted by us |
 | Documenso | Electronic signing of contracts | Self-hosted by us and shared with our other products; each customer has its own separate team |
 | Chatwoot | Support chat | Self-hosted by us |
-| Twenty and Listmonk | Storing waitlist sign-ups and contact form enquiries (Twenty), and sending waitlist emails (Listmonk) | Self-hosted by us |
+| Twenty and Listmonk | Storing waitlist sign-ups and contact form enquiries (Twenty), and sending waitlist emails and optional marketing emails (Listmonk) | Self-hosted by us |
 | Umami | Counting visits to our website | Self-hosted by us |
 | GitHub Pages | Hosting this website; GitHub logs and stores visitors' IP addresses for security purposes | Third-party provider |
 | Grafana Cloud | Error reports when a website form fails, and a copy of our server logs | Third-party provider; stored in Australia |
