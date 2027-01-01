@@ -32,7 +32,9 @@ import {
   reportTurnstileLoadFailed,
 } from "../lib/faro-config";
 import { useZodFormQuerySync } from "../hooks/useZodFormQuerySync";
+import { useFormSteps } from "../hooks/useFormSteps";
 import { useSingleFlight } from "../hooks/useSingleFlight";
+import { FormStep, FormStepButtons } from "./FormStep";
 import {
   Field,
   FieldError,
@@ -41,15 +43,22 @@ import {
 } from "./LeadFormFields";
 import TurnstileWidget, { type TurnstileWidgetHandle } from "./TurnstileWidget";
 
-const CONTACT_FOCUS_ORDER = [
-  "name",
-  "company",
-  "email",
-  "phone",
-  "role",
-  "message",
-  "consent",
-] as const;
+type ContactStep = {
+  name: string;
+  question: string;
+  /** In the order they are on screen: the first wrong one gets the focus. */
+  fields: readonly (keyof ContactFormValues)[];
+};
+
+const CONTACT_STEPS: readonly ContactStep[] = [
+  { name: "role", question: "Who are you?", fields: ["role"] },
+  { name: "message", question: "How can we help?", fields: ["message"] },
+  {
+    name: "details",
+    question: "How can we reach you?",
+    fields: ["name", "company", "email", "phone", "consent", "marketingOptIn"],
+  },
+];
 
 const CONTACT_NOT_CONFIGURED =
   "Contact delivery is not configured. Check back here soon.";
@@ -137,6 +146,9 @@ export default function ContactFormIsland({
     watch,
     setValue,
     setFocus,
+    clearErrors,
+    getFieldState,
+    trigger,
     formState: { errors },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
@@ -168,6 +180,14 @@ export default function ContactFormIsland({
     stripPiiQueryParams();
   }, []);
 
+  const steps = useFormSteps("contact", CONTACT_STEPS);
+  // The bot check starts at the last step and then stays, so that going Back
+  // keeps its token.
+  const [lastStepSeen, setLastStepSeen] = useState(false);
+  useEffect(() => {
+    if (steps.isLast) setLastStepSeen(true);
+  }, [steps.isLast]);
+
   const submitted = submitState.status === "success";
 
   useEffect(() => {
@@ -178,15 +198,34 @@ export default function ContactFormIsland({
   const deliveryConfigured = siteKey.length > 0;
   const configError = !deliveryConfigured ? CONTACT_NOT_CONFIGURED : "";
   const submitError = submitState.status === "error" ? submitState.message : "";
-  const formAlert = submitError || configError || turnstileError;
+  const formAlert =
+    submitError || configError || (steps.isLast ? turnstileError : "");
 
   function onInvalid(formErrors: FieldErrors<ContactFormValues>) {
-    for (const name of CONTACT_FOCUS_ORDER) {
-      if (formErrors[name]) {
-        setFocus(name);
-        return;
-      }
+    for (const [position, { fields }] of CONTACT_STEPS.entries()) {
+      const field = fields.find((name) => formErrors[name]);
+      if (!field) continue;
+      steps.goTo(position, { focusQuestion: position !== steps.index });
+      setFocus(field);
+      return;
     }
+  }
+
+  async function onNext() {
+    const { fields } = steps.step;
+    if (!(await trigger([...fields]))) {
+      const wrong = fields.find((name) => getFieldState(name).invalid);
+      if (wrong) setFocus(wrong);
+      return;
+    }
+    dispatch({ type: "resetError" });
+    steps.complete();
+    steps.goTo(steps.index + 1);
+  }
+
+  function onBack() {
+    dispatch({ type: "resetError" });
+    steps.goTo(steps.index - 1);
   }
 
   async function onValidSubmit(values: ContactFormValues) {
@@ -257,6 +296,7 @@ export default function ContactFormIsland({
     const result = await submitLeadRequest(payload);
 
     if (result.ok) {
+      steps.complete();
       submissionIdRef.current = newSubmissionId();
       fingerprintRef.current = null;
       dispatch({ type: "success" });
@@ -280,6 +320,16 @@ export default function ContactFormIsland({
   const canSubmit =
     deliveryConfigured && Boolean(turnstileToken) && !submitting;
 
+  const stepProps = (position: number) => ({
+    form: "contact",
+    name: CONTACT_STEPS[position].name,
+    question: CONTACT_STEPS[position].question,
+    position,
+    total: CONTACT_STEPS.length,
+    current: steps.index,
+    questionRef: steps.questionRef,
+  });
+
   return (
     <div className="contact-form-shell" data-contact-form="">
       {!submitted ? (
@@ -287,181 +337,191 @@ export default function ContactFormIsland({
           className="contact-form"
           data-contact-form-fields=""
           noValidate
-          onSubmit={handleSubmit(submitOnce, onInvalid)}
+          onSubmit={(event) => {
+            if (steps.isLast) return handleSubmit(submitOnce, onInvalid)(event);
+            event.preventDefault();
+            void onNext();
+          }}
+          onChange={(event) => {
+            const { name } = event.target;
+            if (name in defaultValues) {
+              clearErrors(name as keyof ContactFormValues);
+            }
+          }}
         >
-          <div className="contact-form__row">
-            <Field id="contact-name" label="Name">
-              <input
+          <FormStep {...stepProps(0)}>
+            <Field id="contact-role" label="I am a…">
+              <select
                 className="field-control"
-                id="contact-name"
-                type="text"
-                autoComplete="name"
-                maxLength={SAFE_NAME_MAX}
-                {...register("name")}
-                aria-invalid={errors.name ? "true" : undefined}
+                id="contact-role"
+                {...register("role")}
+                aria-invalid={errors.role ? "true" : undefined}
                 aria-describedby={
-                  errors.name ? fieldErrorId("contact-name") : undefined
+                  errors.role ? fieldErrorId("contact-role") : undefined
                 }
-              />
-              <FieldError
-                id={fieldErrorId("contact-name")}
-                message={errors.name?.message}
-              />
-            </Field>
-            <Field id="contact-company" label="Organisation">
-              <input
-                className="field-control"
-                id="contact-company"
-                type="text"
-                autoComplete="organization"
-                maxLength={SAFE_COMPANY_MAX}
-                {...register("company")}
-                aria-invalid={errors.company ? "true" : undefined}
-                aria-describedby={
-                  errors.company ? fieldErrorId("contact-company") : undefined
-                }
-              />
-              <FieldError
-                id={fieldErrorId("contact-company")}
-                message={errors.company?.message}
-              />
-            </Field>
-          </div>
-          <div className="contact-form__row">
-            <Field id="contact-email" label="Email">
-              <input
-                className="field-control"
-                id="contact-email"
-                type="email"
-                autoComplete="email"
-                maxLength={SAFE_EMAIL_MAX}
-                {...register("email")}
-                aria-invalid={errors.email ? "true" : undefined}
-                aria-describedby={
-                  errors.email ? fieldErrorId("contact-email") : undefined
-                }
-              />
-              <FieldError
-                id={fieldErrorId("contact-email")}
-                message={errors.email?.message}
-              />
-            </Field>
-            <Field id="contact-phone" label="Phone">
-              <input
-                className="field-control"
-                id="contact-phone"
-                type="tel"
-                autoComplete="tel"
-                inputMode="tel"
-                maxLength={SAFE_PHONE_MAX}
-                {...register("phone")}
-                aria-invalid={errors.phone ? "true" : undefined}
-                aria-describedby={
-                  errors.phone ? fieldErrorId("contact-phone") : undefined
-                }
-              />
-              <FieldError
-                id={fieldErrorId("contact-phone")}
-                message={errors.phone?.message}
-              />
-            </Field>
-          </div>
-          <Field id="contact-role" label="I am a…">
-            <select
-              className="field-control"
-              id="contact-role"
-              {...register("role")}
-              aria-invalid={errors.role ? "true" : undefined}
-              aria-describedby={
-                errors.role ? fieldErrorId("contact-role") : undefined
-              }
-            >
-              <option value="" disabled>
-                Select an option
-              </option>
-              {CONTACT_ROLE_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+              >
+                <option value="" disabled>
+                  Select an option
                 </option>
-              ))}
-            </select>
+                {CONTACT_ROLE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <FieldError
+                id={fieldErrorId("contact-role")}
+                message={errors.role?.message}
+              />
+            </Field>
+          </FormStep>
+          <FormStep {...stepProps(1)}>
+            <Field id="contact-message" label="Message">
+              <textarea
+                className="field-control"
+                id="contact-message"
+                rows={5}
+                maxLength={SAFE_MESSAGE_MAX}
+                {...register("message")}
+                aria-invalid={errors.message ? "true" : undefined}
+                aria-describedby={
+                  errors.message ? fieldErrorId("contact-message") : undefined
+                }
+              />
+              <FieldError
+                id={fieldErrorId("contact-message")}
+                message={errors.message?.message}
+              />
+            </Field>
+          </FormStep>
+          <FormStep {...stepProps(2)}>
+            <div className="contact-form__row">
+              <Field id="contact-name" label="Name">
+                <input
+                  className="field-control"
+                  id="contact-name"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={SAFE_NAME_MAX}
+                  {...register("name")}
+                  aria-invalid={errors.name ? "true" : undefined}
+                  aria-describedby={
+                    errors.name ? fieldErrorId("contact-name") : undefined
+                  }
+                />
+                <FieldError
+                  id={fieldErrorId("contact-name")}
+                  message={errors.name?.message}
+                />
+              </Field>
+              <Field id="contact-company" label="Organisation">
+                <input
+                  className="field-control"
+                  id="contact-company"
+                  type="text"
+                  autoComplete="organization"
+                  maxLength={SAFE_COMPANY_MAX}
+                  {...register("company")}
+                  aria-invalid={errors.company ? "true" : undefined}
+                  aria-describedby={
+                    errors.company ? fieldErrorId("contact-company") : undefined
+                  }
+                />
+                <FieldError
+                  id={fieldErrorId("contact-company")}
+                  message={errors.company?.message}
+                />
+              </Field>
+            </div>
+            <div className="contact-form__row">
+              <Field id="contact-email" label="Email">
+                <input
+                  className="field-control"
+                  id="contact-email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={SAFE_EMAIL_MAX}
+                  {...register("email")}
+                  aria-invalid={errors.email ? "true" : undefined}
+                  aria-describedby={
+                    errors.email ? fieldErrorId("contact-email") : undefined
+                  }
+                />
+                <FieldError
+                  id={fieldErrorId("contact-email")}
+                  message={errors.email?.message}
+                />
+              </Field>
+              <Field id="contact-phone" label="Phone">
+                <input
+                  className="field-control"
+                  id="contact-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  inputMode="tel"
+                  maxLength={SAFE_PHONE_MAX}
+                  {...register("phone")}
+                  aria-invalid={errors.phone ? "true" : undefined}
+                  aria-describedby={
+                    errors.phone ? fieldErrorId("contact-phone") : undefined
+                  }
+                />
+                <FieldError
+                  id={fieldErrorId("contact-phone")}
+                  message={errors.phone?.message}
+                />
+              </Field>
+            </div>
+            <label className="lead-form__check">
+              <input
+                id="contact-consent"
+                type="checkbox"
+                {...register("consent")}
+                aria-invalid={errors.consent ? "true" : undefined}
+                aria-describedby={
+                  errors.consent ? fieldErrorId("contact-consent") : undefined
+                }
+              />
+              <span>
+                I have read the{" "}
+                <a className="text-link" href={privacyHref}>
+                  <span>Privacy Policy</span>
+                  <span aria-hidden="true">→</span>
+                </a>{" "}
+                and agree to be contacted about this enquiry.
+              </span>
+            </label>
             <FieldError
-              id={fieldErrorId("contact-role")}
-              message={errors.role?.message}
+              id={fieldErrorId("contact-consent")}
+              message={errors.consent?.message}
             />
-          </Field>
-          <Field id="contact-message" label="How can we help?">
-            <textarea
-              className="field-control"
-              id="contact-message"
-              rows={5}
-              maxLength={SAFE_MESSAGE_MAX}
-              {...register("message")}
-              aria-invalid={errors.message ? "true" : undefined}
-              aria-describedby={
-                errors.message ? fieldErrorId("contact-message") : undefined
-              }
-            />
-            <FieldError
-              id={fieldErrorId("contact-message")}
-              message={errors.message?.message}
-            />
-          </Field>
+            <label className="lead-form__check">
+              <input
+                id="contact-marketing"
+                type="checkbox"
+                {...register("marketingOptIn")}
+              />
+              <span>
+                Optional: send me occasional updates about LeaseMate. Unchecked
+                by default.
+              </span>
+            </label>
+            {deliveryConfigured ? (
+              <TurnstileWidget
+                ref={turnstileRef}
+                siteKey={siteKey}
+                active={lastStepSeen}
+                onToken={setTurnstileToken}
+                onError={setTurnstileError}
+                onLoadFailed={() => reportTurnstileLoadFailed("contact")}
+              />
+            ) : null}
+          </FormStep>
           <HoneypotField
             id="contact-hp-trap"
             register={register("website")}
             error={errors.website?.message}
           />
-          <label className="lead-form__check">
-            <input
-              id="contact-consent"
-              type="checkbox"
-              {...register("consent")}
-              aria-invalid={errors.consent ? "true" : undefined}
-              aria-describedby={
-                errors.consent ? fieldErrorId("contact-consent") : undefined
-              }
-            />
-            <span>
-              I have read the{" "}
-              <a className="text-link" href={privacyHref}>
-                <span>Privacy Policy</span>
-                <span aria-hidden="true">→</span>
-              </a>{" "}
-              and agree to be contacted about this enquiry.
-            </span>
-          </label>
-          <FieldError
-            id={fieldErrorId("contact-consent")}
-            message={errors.consent?.message}
-          />
-          <label className="lead-form__check">
-            <input
-              id="contact-marketing"
-              type="checkbox"
-              {...register("marketingOptIn")}
-            />
-            <span>
-              Optional: send me occasional updates about LeaseMate. Unchecked by
-              default.
-            </span>
-          </label>
-          {deliveryConfigured ? (
-            <TurnstileWidget
-              ref={turnstileRef}
-              siteKey={siteKey}
-              onToken={setTurnstileToken}
-              onError={setTurnstileError}
-              onLoadFailed={() => reportTurnstileLoadFailed("contact")}
-            />
-          ) : null}
-          <p className="contact-form__privacy">
-            Prefer a shorter signup?{" "}
-            <a className="text-link" href={waitlistHref}>
-              <span>Join the waitlist</span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </p>
           <p
             className="contact-form__error"
             hidden={!formAlert}
@@ -470,14 +530,23 @@ export default function ContactFormIsland({
           >
             {formAlert}
           </p>
-          <button
-            className="button-link button-link--primary button-link--block"
-            type="submit"
-            data-contact-form-submit=""
-            disabled={!canSubmit}
-          >
-            {submitting ? "Sending…" : submitLabel}
-          </button>
+          <FormStepButtons
+            form="contact"
+            isFirst={steps.index === 0}
+            isLast={steps.isLast}
+            ready={steps.ready}
+            submitLabel={submitLabel}
+            submitting={submitting}
+            canSubmit={canSubmit}
+            onBack={onBack}
+          />
+          <p className="contact-form__privacy">
+            Prefer a shorter signup?{" "}
+            <a className="text-link" href={waitlistHref}>
+              <span>Join the waitlist</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </p>
         </form>
       ) : null}
       <div

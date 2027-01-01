@@ -17,13 +17,21 @@ export type TurnstileWidgetHandle = {
 
 type TurnstileWidgetProps = {
   siteKey: string;
+  /** Nothing is loaded from Cloudflare until this is true. */
+  active?: boolean;
   onToken: (token: string | null) => void;
   onError?: (message: string) => void;
   onLoadFailed?: () => void;
 };
 
 function TurnstileWidgetInner(
-  { siteKey, onToken, onError, onLoadFailed }: TurnstileWidgetProps,
+  {
+    siteKey,
+    active = true,
+    onToken,
+    onError,
+    onLoadFailed,
+  }: TurnstileWidgetProps,
   ref: ForwardedRef<TurnstileWidgetHandle>,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -50,7 +58,7 @@ function TurnstileWidgetInner(
   useEffect(() => {
     let cancelled = false;
     const host = hostRef.current;
-    if (!host || !siteKey) return undefined;
+    if (!host || !siteKey || !active) return undefined;
 
     const failLoad = () => {
       onTokenRef.current(null);
@@ -87,7 +95,7 @@ function TurnstileWidgetInner(
       }
       widgetIdRef.current = null;
     };
-  }, [siteKey, retryNonce]);
+  }, [siteKey, active, retryNonce]);
 
   return (
     <div className="lead-form__turnstile" data-lead-turnstile="">

@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
+import { answerStep, FORM_STEPS, pressNext } from "./lead-form-steps.mjs";
 import {
   detectPreviewBaseFromHtml,
   stripPreviewBasePrefix,
@@ -151,28 +152,59 @@ await context.route("https://support.singletonsd.com/**", (route) =>
 await context.route(/\/packs\/js\/sdk\.js(?:\?|$)/, (route) => route.abort());
 const page = await context.newPage();
 
+async function assertNoSevereViolations(label) {
+  const axeResults = await new AxeBuilder({ page }).analyze();
+  const violations = axeResults.violations ?? [];
+  const severe = violations.filter(
+    (v) => v.impact === "critical" || v.impact === "serious",
+  );
+
+  if (severe.length > 0) {
+    console.log(
+      `Accessibility violations on ${label} (impact critical/serious):\n` +
+        severe
+          .map((v) => `- ${v.impact}: ${v.id} (${v.nodes.length} nodes)`)
+          .join("\n"),
+    );
+    throw new Error(
+      `Accessibility scan failed on ${label}: ${severe.length} critical/serious violation(s).`,
+    );
+  }
+}
+
+/** Each step of a form, and its error. Without lead intake there is no form. */
+async function scanFormSteps(form) {
+  const next = page.locator(`[data-${form}-form-next]:not([disabled])`);
+  if ((await page.locator(`[data-${form}-form]`).count()) === 0) return;
+  await next.waitFor();
+  const steps = FORM_STEPS[form];
+  for (const [index, step] of steps.entries()) {
+    await page.locator(`[data-form-step="${form}-${step}"]`).waitFor();
+    await assertNoSevereViolations(`${form} step ${step}`);
+    if (index === steps.length - 1) return;
+    if (step === "email" || step === "consent" || form === "contact") {
+      await next.click();
+      await page.locator('[aria-invalid="true"]').waitFor();
+      await assertNoSevereViolations(`${form} step ${step} with an error`);
+    }
+    await answerStep(page, form, step);
+    await pressNext(page, form);
+  }
+}
+
 try {
   for (const route of ROUTES) {
     await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
 
-    const axeResults = await new AxeBuilder({ page }).analyze();
-    const violations = axeResults.violations ?? [];
-    const severe = violations.filter(
-      (v) => v.impact === "critical" || v.impact === "serious",
-    );
+    await assertNoSevereViolations(route);
+  }
 
-    if (severe.length > 0) {
-      console.log(
-        `Accessibility violations on ${route} (impact critical/serious):\n` +
-          severe
-            .map((v) => `- ${v.impact}: ${v.id} (${v.nodes.length} nodes)`)
-            .join("\n"),
-      );
-      throw new Error(
-        `Accessibility scan failed on ${route}: ${severe.length} critical/serious violation(s).`,
-      );
-    }
+  for (const form of Object.keys(FORM_STEPS)) {
+    await page.goto(`${baseUrl}${withPreviewBase(`/${form}/`, previewBase)}`, {
+      waitUntil: "networkidle",
+    });
+    await scanFormSteps(form);
   }
 
   await page.goto(`${baseUrl}${withPreviewBase("/", previewBase)}`, {

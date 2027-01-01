@@ -55,18 +55,21 @@ test("waitlist page uses shared chrome and the waitlist form island", async () =
     /I have read the[\s\S]*LeaseMate Waitlist Privacy Notice/,
   );
   assert.match(island, /founding member discount/);
-  assert.match(island, /until 12 months from the day my account is\s+created/);
+  assert.match(
+    island,
+    /until 12 months from the day my\s+account is\s+created/,
+  );
   assert.match(island, /until 12 months from the day your account is created/);
   assert.doesNotMatch(island, /the day I start/);
   assert.doesNotMatch(island, /the day you start/);
   assert.doesNotMatch(island, /500 places/);
   assert.match(island, /Optional: send me occasional updates about LeaseMate/);
-  assert.match(island, /Company \(optional\)/);
+  assert.match(island, /Organisation \(optional\)/);
   assert.doesNotMatch(island, /Unchecked by default/);
   assert.match(island, /data-waitlist-form-notice/);
   assert.match(
     island,
-    /Unsubscribing\s+does\s+not cancel the founding member discount/,
+    /Unsubscribing\s+does\s+not\s+cancel\s+the\s+founding\s+member\s+discount/,
   );
   assert.match(
     content,

@@ -91,6 +91,8 @@ test("the harness takes every screenshot in that context", async () => {
   );
   assert.match(visual, /await newVisualContext\(browser, \{/);
   assert.doesNotMatch(visual, /\.newContext\(|\.clock\b/);
-  // Form states wait for the stub, so a real widget fails the capture.
-  assert.equal(visual.match(/await waitForTurnstileStub\(page\);/g)?.length, 2);
+  // Both forms open their last step here and wait for the stub, so a real
+  // widget fails the capture.
+  assert.equal(visual.match(/await waitForTurnstileStub\(page\);/g)?.length, 1);
+  assert.match(visual, /await openFormStep\(page, form, last\);/);
 });

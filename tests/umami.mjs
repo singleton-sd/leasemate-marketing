@@ -20,6 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
+import { answerStep, FORM_STEPS, pressNext } from "./lead-form-steps.mjs";
 import {
   TEST_UMAMI_WEBSITE_ID,
   UMAMI_DOMAINS,
@@ -500,6 +501,61 @@ async function assertWaitlistDropsPiiParams(page, publicOrigin) {
   assert.deepEqual(sentUrls, [expected]);
 }
 
+/**
+ * A visitor who leaves halfway: one event for each step seen and completed, with
+ * the form and the step only.
+ */
+async function assertFormStepsAreCounted(page, publicOrigin, form, answers) {
+  const trackerSource = await loadUmamiTrackerSource();
+  await installTrackerSendCapture(page, publicOrigin, trackerSource);
+  // The live site is on HTTPS. This one is not, so the browser leaves out
+  // crypto.randomUUID, and without it the forms cannot start.
+  await page.addInitScript(() => {
+    crypto.randomUUID ??= () => "00000000-0000-4000-8000-000000000000";
+  });
+  const sent = [];
+  page.on("request", (request) => {
+    if (isUmamiSendRequest(request)) sent.push(request.postDataJSON().payload);
+  });
+  const stepEvents = () =>
+    sent.filter((payload) => payload.name?.startsWith("form_step_"));
+  await page.goto(`${publicOrigin}/${form}/?utm_source=x`, {
+    waitUntil: "networkidle",
+  });
+  const steps = FORM_STEPS[form];
+  // All but the last step, then back and forward once: no step counts twice.
+  for (const step of steps.slice(0, -1)) {
+    await answerStep(page, form, step, answers);
+    await pressNext(page, form);
+  }
+  await page.locator(`[data-${form}-form-back]`).click();
+  await pressNext(page, form);
+  await page.locator(`[data-form-step="${form}-${steps.at(-1)}"]`).waitFor();
+  // The tracker sends a page view 300 ms after a URL change.
+  await page.waitForTimeout(1_000);
+
+  const expected = steps.flatMap((step, index) => [
+    ["form_step_seen", { form, step }],
+    ...(index < steps.length - 1
+      ? [["form_step_completed", { form, step }]]
+      : []),
+  ]);
+  assert.deepEqual(
+    stepEvents().map(({ name, data }) => [name, data]),
+    expected,
+  );
+  for (const { url } of stepEvents()) {
+    assert.equal(url, `${publicOrigin}/${form}/?utm_source=x`);
+  }
+  // The contact form keeps the role in the address, which page views have and
+  // the privacy policy says. Step events never have it.
+  const mustBeClean = form === "contact" ? stepEvents() : sent;
+  assert.doesNotMatch(
+    JSON.stringify(mustBeClean),
+    /owner|chasing|\brent\b|\bada\b|example\.com|secret question/i,
+  );
+}
+
 async function assertOutboundPageviewStripsUserinfo(page) {
   await page.waitForFunction(
     () => typeof window.umami?.track === "function",
@@ -558,7 +614,11 @@ if (!existsSync(defaultDistDir)) {
   );
 }
 
-const umamiOnDist = buildUmamiDist("on", TEST_UMAMI_WEBSITE_ID);
+const umamiOnDist = buildUmamiDist("on", TEST_UMAMI_WEBSITE_ID, {
+  PUBLIC_LEAD_INTAKE_ENABLED: "true",
+  PUBLIC_TURNSTILE_SITE_KEY:
+    process.env.PUBLIC_TURNSTILE_SITE_KEY || "1x00000000000000000000AA",
+});
 const umamiOffDist = buildUmamiDist("off", "");
 const previewBasePath = "/pr-preview/pr-0/";
 const umamiPreviewDist = buildUmamiDist("preview", TEST_UMAMI_WEBSITE_ID, {
@@ -639,6 +699,16 @@ try {
     const page = await context.newPage();
     await assertWaitlistDropsPiiParams(page, onPublicOrigin);
     await page.close();
+    await context.close();
+  }
+
+  for (const [form, answers] of [
+    ["waitlist", {}],
+    ["contact", { message: "A secret question" }],
+  ]) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await assertFormStepsAreCounted(page, onPublicOrigin, form, answers);
     await context.close();
   }
 
