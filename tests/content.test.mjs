@@ -172,8 +172,8 @@ test("the privacy policy is in force and the terms are still a draft", async () 
   );
   // Pato chose these contact details, without a phone (engineering#685).
   for (const page of [privacy, terms]) {
-    assert.match(page, /ACN \d{3} \d{3} \d{3}/);
-    assert.match(page, /Wollert VIC 3750/);
+    assert.match(page, /ACN 651 105 207/);
+    assert.match(page, /11 Arylide Walk, Wollert VIC 3750/);
     assert.doesNotMatch(page, /contact phone/);
   }
   assert.match(
@@ -288,6 +288,29 @@ test("both privacy pages say the same about visit counts, error reports and the 
   );
   assert.match(notice, /Error reports are kept for no more than 31 days/);
   assert.doesNotMatch(policy, /PLACEHOLDER: analytics or cookies/);
+});
+
+test("each privacy page has the date of its consent version", async () => {
+  for (const [page, source, prefix] of [
+    ["privacy", "lead-intake", "leasemate-privacy-"],
+    ["waitlist-privacy", "waitlist-consent", "leasemate-waitlist-notice-"],
+  ]) {
+    const text = await readFile(
+      new URL(`../src/content/pages/${page}.md`, import.meta.url),
+      "utf8",
+    );
+    const code = await readFile(
+      new URL(`../src/lib/${source}.ts`, import.meta.url),
+      "utf8",
+    );
+    const [, iso] = code.match(new RegExp(`"${prefix}(\\d{4}-\\d{2}-\\d{2})`));
+    const date = new Intl.DateTimeFormat("en-AU", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    }).format(new Date(iso));
+    assert.ok(text.includes(`updated: "${date}"`), `${page}: ${date}`);
+    assert.ok(text.includes(`**Last updated:** ${date}`), `${page}: ${date}`);
+  }
 });
 
 test("waitlist privacy notice is published without a draft banner", async () => {

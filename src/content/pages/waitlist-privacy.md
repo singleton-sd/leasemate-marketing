@@ -57,7 +57,7 @@ We do not sell your personal information.
 
 ## Unsubscribe and how long we keep it
 
-You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details, except what we list here. We keep your email address, and when and how you unsubscribed, so that we do not email you again. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details. Unsubscribing does not cancel the founding member discount if you create your account before early access closes.
+You can unsubscribe at any time using the link in our emails, by replying "unsubscribe", or by emailing support@leasemate.singletonsd.com. We action requests as soon as we can, and always within 5 business days. If you unsubscribe, we stop all LeaseMate emails, take you off the waitlist, and delete your waitlist details, except what we list here. We keep your email address, and when and how you unsubscribed, so that we do not email you again. We keep the record of your consent for 3 years after you unsubscribe, so that we can show what you agreed to: the form wording and boxes you ticked, the time and page, and your IP address and browser details. If you have also sent us an enquiry that is still open, we keep the details we need to answer it. Unsubscribing does not cancel the founding member discount if you create your account before early access closes.
 
 If early access is not ready within 12 months of the day you join the waitlist, we will delete your waitlist details (including your name, organisation, and the link or post that brought you here) and we will not email you. We keep only your email address, the fact that the 12 months ended, and the record of your consent described above. We keep the email address and that fact so that we do not email you by mistake. We keep the record of your consent for 3 years after the 12 months end.
 
@@ -65,9 +65,9 @@ Visit counts are separate from your waitlist details. We do not put your name or
 
 The copy of our server logs at Grafana Cloud is kept for no more than 31 days. Our own server has no fixed time limit for its log. The log has a size limit: when it is full, the oldest entries are deleted.
 
-Support chats are also separate from your waitlist details. If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them.
+Support chats are also separate from your waitlist details. If you have a LeaseMate account, we keep your support chats for as long as you have the account and for 12 months after it closes. If you do not have an account, we keep them for 12 months after the last message. Then we delete them. If you never send a message, we delete the record of your browser 12 months after your last visit.
 
-Copies of deleted information stay in our encrypted backups until those backups are deleted, which takes up to 35 days.
+Copies of deleted information stay in our encrypted backups until those backups are deleted, which normally takes up to 35 days.
 
 ## Access, correction and complaints
 
