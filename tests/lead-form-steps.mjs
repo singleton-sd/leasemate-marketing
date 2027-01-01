@@ -160,7 +160,7 @@ async function assertOnQuestion(page, form, step, label = step) {
 }
 
 /** A phone-sized visitor answers every step: one request with every answer. */
-async function assertWaitlistSendsEverythingOnce(browser, origin) {
+async function assertWaitlistSendsEverythingOnce(browser, origin, version) {
   const { context, page, posts } = await openForm(browser, origin, "waitlist", {
     viewport: { width: 375, height: 812 },
   });
@@ -192,11 +192,78 @@ async function assertWaitlistSendsEverythingOnce(browser, origin) {
     assert.equal(sent.company, "Example House");
     assert.equal(sent.phone, "+61 400 000 000");
     assert.equal(sent.consent, true);
-    assert.match(sent.consentTextVersion, /^leasemate-waitlist-notice-/);
+    assert.equal(sent.consentTextVersion, version);
     assert.equal(sent.marketingOptIn, false);
     assert.equal(new URL(page.url()).search, "");
   } finally {
     await context.close();
+  }
+}
+
+/** With every answer and the bot-check token kept, Submit comes up under Next. */
+async function assertDoubleClickOnNextDoesNotSend(browser, origin) {
+  for (const form of Object.keys(FORM_STEPS)) {
+    const { context, page, posts } = await openForm(browser, origin, form, {
+      viewport: { width: 375, height: 812 },
+    });
+    try {
+      await fillLeadForm(page, form);
+      await page
+        .locator(`[data-${form}-form-submit]:not([disabled])`)
+        .waitFor();
+      await pressBack(page, form);
+      await page.locator(`[data-${form}-form-next]`).dblclick();
+      await assertOnQuestion(page, form, FORM_STEPS[form].at(-1));
+      await page.waitForTimeout(300);
+      assert.equal(posts.length, 0, `${form}: a double click on Next sends`);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+/** The sticky header must not cover the question that gets the focus. */
+async function assertQuestionIsNotCovered(browser, origin) {
+  for (const width of [375, 1280]) {
+    const { context, page } = await openForm(browser, origin, "waitlist", {
+      viewport: { width, height: 812 },
+      // No smooth scroll, which would still run when the next step is answered.
+      reducedMotion: "reduce",
+    });
+    try {
+      for (const step of FORM_STEPS.waitlist.slice(0, -1)) {
+        await answerStep(page, "waitlist", step);
+        // Scrolled so that the question is under the header.
+        await formStep(page, "waitlist", step)
+          .locator("legend")
+          .evaluate((legend) => {
+            window.scrollBy({
+              top: legend.getBoundingClientRect().top - 5,
+              behavior: "instant",
+            });
+            document.querySelector("[data-waitlist-form-next]").click();
+          });
+        await page.waitForFunction(
+          (previous) => {
+            const legend = document.activeElement;
+            const current = legend?.closest("[data-form-step]");
+            if (legend?.tagName !== "LEGEND") return false;
+            if (current.dataset.formStep === `waitlist-${previous}`)
+              return false;
+            const header = document.querySelector(".site-header");
+            const { top, bottom } = legend.getBoundingClientRect();
+            return (
+              top >= header.getBoundingClientRect().bottom &&
+              bottom <= window.innerHeight
+            );
+          },
+          step,
+          { timeout: 5_000 },
+        );
+      }
+    } finally {
+      await context.close();
+    }
   }
 }
 
@@ -401,8 +468,11 @@ async function assertNextWaitsForReact(browser, origin) {
   }
 }
 
-export async function assertLeadFormSteps(browser, origin) {
-  await assertWaitlistSendsEverythingOnce(browser, origin);
+/** `version` is the waitlist consent version that the request must have. */
+export async function assertLeadFormSteps(browser, origin, version) {
+  await assertWaitlistSendsEverythingOnce(browser, origin, version);
+  await assertDoubleClickOnNextDoesNotSend(browser, origin);
+  await assertQuestionIsNotCovered(browser, origin);
   await assertQuestionsCanBeSkipped(browser, origin);
   await assertBackKeepsAnswers(browser, origin, "waitlist");
   await assertBackKeepsAnswers(browser, origin, "contact");

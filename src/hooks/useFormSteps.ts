@@ -13,6 +13,9 @@ export type FormStepDefinition = {
   fields: readonly string[];
 };
 
+/** The longest time between the clicks of a double click, in most systems. */
+const DOUBLE_CLICK_MS = 500;
+
 /**
  * Shows the steps of a form one at a time, moves the focus to the question of
  * each new step, and counts each step once per page load.
@@ -27,6 +30,7 @@ export function useFormSteps<Step extends FormStepDefinition>(
   const [ready, setReady] = useState(false);
   const questionRef = useRef<HTMLLegendElement>(null);
   const moveFocus = useRef(false);
+  const changedAt = useRef(-Infinity);
   const counted = useRef(new Set<string>());
 
   const count = useCallback(
@@ -47,8 +51,27 @@ export function useFormSteps<Step extends FormStepDefinition>(
     count(FORM_STEP_SEEN_EVENT, name);
     if (!moveFocus.current) return;
     moveFocus.current = false;
-    questionRef.current?.focus();
+    // The focus alone can leave the question under the sticky header.
+    questionRef.current?.focus({ preventScroll: true });
+    questionRef.current?.scrollIntoView({ block: "nearest" });
   }, [count, name]);
+
+  // The second click of a double click on Next lands on the new step. It would
+  // send the form, tick a box or take the focus away from the question.
+  useEffect(() => {
+    const ignore = (event: MouseEvent) => {
+      if (event.detail < 2) return;
+      if (performance.now() - changedAt.current > DOUBLE_CLICK_MS) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("mousedown", ignore, true);
+    window.addEventListener("click", ignore, true);
+    return () => {
+      window.removeEventListener("mousedown", ignore, true);
+      window.removeEventListener("click", ignore, true);
+    };
+  }, []);
 
   return {
     index,
@@ -59,6 +82,7 @@ export function useFormSteps<Step extends FormStepDefinition>(
     /** `focusQuestion: false` when the caller puts the focus on a field. */
     goTo(next: number, { focusQuestion = true } = {}) {
       moveFocus.current = focusQuestion && next !== index;
+      changedAt.current = performance.now();
       setIndex(next);
     },
     complete() {

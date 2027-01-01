@@ -49,8 +49,8 @@ export function FormStep({
 }
 
 /**
- * The second click of a double click would pass the next question, or take the
- * focus away from it.
+ * The second click of a double click, when it comes before the next step is on
+ * screen. `useFormSteps` ignores one that comes after.
  */
 function ignoreSecondClick(event: MouseEvent<HTMLButtonElement>) {
   if (event.detail > 1) event.preventDefault();

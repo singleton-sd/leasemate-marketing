@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import {
+  WAITLIST_HEADACHE_QUESTION,
+  WAITLIST_ROLE_QUESTION,
+} from "../src/lib/waitlist-answers.ts";
 
 const homePath = new URL("../src/content/pages/home.md", import.meta.url);
 const contactPath = new URL("../src/content/pages/contact.md", import.meta.url);
@@ -315,6 +319,32 @@ test("the privacy policy says what stays after a deletion and a restore", async 
     notice,
     /\(see section 9 of our \[Privacy Policy\]\(\/privacy\)/,
   );
+});
+
+test("both privacy pages say what the step-by-step forms collect", async () => {
+  const [policy, notice] = await Promise.all(
+    ["privacy", "waitlist-privacy"].map((page) =>
+      readFile(
+        new URL(`../src/content/pages/${page}.md`, import.meta.url),
+        "utf8",
+      ),
+    ),
+  );
+  for (const page of [policy, notice]) {
+    for (const question of [WAITLIST_ROLE_QUESTION, WAITLIST_HEADACHE_QUESTION])
+      assert.equal(page.split(`"${question}"`).length, 3, question);
+    assert.match(page, /your organisation and phone number if you give them/);
+    assert.match(
+      page,
+      /If you give your phone number, we keep it with your waitlist details\. We do not use it to send you marketing\./,
+    );
+    assert.match(
+      page,
+      /These counts record only the form and the step, not your answers\./,
+    );
+  }
+  assert.match(policy, /which steps of the waitlist and contact forms you see/);
+  assert.match(notice, /Organisation name and phone number are optional\./);
 });
 
 test("each privacy page has the date of its consent version", async () => {

@@ -175,7 +175,10 @@ async function assertNoSevereViolations(label) {
 /** Each step of a form, and its error. Without lead intake there is no form. */
 async function scanFormSteps(form) {
   const next = page.locator(`[data-${form}-form-next]:not([disabled])`);
-  if ((await page.locator(`[data-${form}-form]`).count()) === 0) return;
+  if ((await page.locator(`[data-${form}-form]`).count()) === 0) {
+    console.log(`Skipped the ${form} steps: lead intake is off in this build`);
+    return;
+  }
   await next.waitFor();
   const steps = FORM_STEPS[form];
   for (const [index, step] of steps.entries()) {

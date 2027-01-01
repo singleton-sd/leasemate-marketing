@@ -303,9 +303,17 @@ async function waitForTurnstileStub(page) {
     .waitFor({ state: "attached", timeout: 15_000 });
 }
 
+/** The base build may still have the one-page form: fail at once, not after 30 s. */
+async function waitForFirstStep(page, form) {
+  if ((await page.locator("[data-form-step]").count()) === 0) {
+    throw new Error(`The ${form} form has no steps in this build.`);
+  }
+  await page.locator(`[data-${form}-form-next]:not([disabled])`).waitFor();
+}
+
 /** The form at one of its steps, with the earlier ones answered. */
 async function openFormStep(page, form, step) {
-  await page.locator(`[data-${form}-form]`).waitFor();
+  await waitForFirstStep(page, form);
   const last = step === FORM_STEPS[form].at(-1);
   await fillLeadForm(page, form, {}, step);
   if (last) {
@@ -463,9 +471,7 @@ function formStateCaptures(form) {
     prepare,
   });
   return [
-    state("idle", defaultViewports, async (page) => {
-      await page.locator(`[data-${form}-form-next]:not([disabled])`).waitFor();
-    }),
+    state("idle", defaultViewports, (page) => waitForFirstStep(page, form)),
     ...later.map((step) =>
       state(`step-${step}`, defaultViewports, (page) =>
         openFormStep(page, form, step),
@@ -480,7 +486,7 @@ function formStateCaptures(form) {
       await page.locator(`[data-${form}-form-submit]`).hover();
     }),
     state("invalid", [VIEWPORTS.desktop, VIEWPORTS.mobile], async (page) => {
-      await page.locator(`[data-${form}-form-next]:not([disabled])`).waitFor();
+      await waitForFirstStep(page, form);
       if (wrong !== first) await fillLeadForm(page, form, { email: "" }, wrong);
       await pressNext(page, form);
       await page.locator(wrongField).waitFor();

@@ -13,11 +13,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { sanitiseLandingPage } from "@singleton-sd/analytics-kit";
+import {
+  answerStep,
+  assertLeadFormSteps,
+  fillLeadForm,
+  pressNext,
+} from "./lead-form-steps.mjs";
 import { assertNoContactPii } from "./pii-url-assert.mjs";
 
 const WAITLIST_UTM_URL =
   "https://leasemate.singletonsd.com/waitlist/?utm_source=instagram&utm_medium=social&utm_campaign=waitlist-launch&utm_content=bio";
-const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2027-01-02";
+const WAITLIST_CONSENT_TEXT_VERSION = "leasemate-waitlist-notice-2027-01-02b";
 const leadRequestSchema = JSON.parse(
   await readFile(
     new URL("./fixtures/lead-request.draft7.json", import.meta.url),
@@ -200,15 +206,8 @@ async function runContactPiiProbe(browser, origin) {
       },
     );
     await piiPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await piiPage.locator("#contact-name").fill(piiName);
-    await piiPage.locator("#contact-email").fill(piiEmail);
+    await fillLeadForm(piiPage, "contact", { name: piiName, email: piiEmail });
     await piiPage.waitForTimeout(400);
-    await piiPage.locator("#contact-company").fill("Example House");
-    await piiPage.locator("#contact-role").selectOption("House owner");
-    await piiPage
-      .locator("#contact-message")
-      .fill("Please follow up about a house lease.");
-    await piiPage.locator("#contact-consent").check();
     await piiPage.waitForFunction(
       () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
@@ -388,14 +387,7 @@ async function assertDoubleSubmitPostsOnce(form) {
   };
   try {
     await tab.goto(`${origin}/${form}/`, { waitUntil: "networkidle" });
-    await tab.locator(`#${form}-name`).fill("Ada Lovelace");
-    await tab.locator(`#${form}-email`).fill("ada@example.com");
-    if (!isWaitlist) {
-      await tab.locator("#contact-company").fill("Example House");
-      await tab.locator("#contact-role").selectOption("Other");
-      await tab.locator("#contact-message").fill("Double submit.");
-    }
-    await tab.locator(`#${form}-consent`).check();
+    await fillLeadForm(tab, form);
 
     // A failed submit posts once and leaves the form usable.
     status = 500;
@@ -451,18 +443,19 @@ async function assertWaitlistRetriesAfterTimeout() {
   const submit = tab.locator("[data-waitlist-form-submit]:not([disabled])");
   try {
     await tab.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
-    await tab.locator("#waitlist-name").fill("Ada Lovelace");
-    await tab.locator("#waitlist-email").fill("ada@example.com");
-    await submit.click();
+    await fillLeadForm(tab, "waitlist", { consent: null }, "consent");
+    await pressNext(tab, "waitlist");
     await tab.locator("#waitlist-consent-error").waitFor();
     assert.equal(posts.length, 0, "nothing is sent without consent");
 
-    await tab.locator("#waitlist-consent").check();
-    // Enter on a checkbox keeps the focus in the fields during the request.
-    await tab.locator("#waitlist-marketing").check();
+    await answerStep(tab, "waitlist", "consent", { marketing: true });
+    await pressNext(tab, "waitlist");
+    await answerStep(tab, "waitlist", "details");
+    await submit.waitFor();
+    // Enter in a field keeps the focus there during the request.
     await Promise.all([
       tab.waitForRequest("https://api.singletonsd.com/v1/leads"),
-      tab.locator("#waitlist-marketing").press("Enter"),
+      tab.locator("#waitlist-name").press("Enter"),
     ]);
     // Real time, for the browser to react to the submitting state.
     await tab.locator("[data-waitlist-form-fields][aria-busy]").waitFor();
@@ -528,17 +521,6 @@ async function openReportingPage(url, { turnstile }) {
       return failures();
     },
   };
-}
-
-async function fillLeadForm(tab, form) {
-  await tab.locator(`#${form}-name`).fill("Ada Lovelace");
-  await tab.locator(`#${form}-email`).fill("ada@example.com");
-  if (form === "contact") {
-    await tab.locator("#contact-company").fill("Example House");
-    await tab.locator("#contact-role").selectOption("House owner");
-    await tab.locator("#contact-message").fill("A question about a lease.");
-  }
-  await tab.locator(`#${form}-consent`).check();
 }
 
 /** Each failed request sends one event, with the right environment and no PII. */
@@ -614,7 +596,7 @@ async function assertFailedSubmitsReportOnce() {
         }
         assert.doesNotMatch(
           JSON.stringify(payloads),
-          /ada|lovelace|example\.com|example house|a lease|utm_source|test-turnstile-token/i,
+          /ada|lovelace|example\.com|example house|a lease|house owner|chasing|utm_source|test-turnstile-token/i,
         );
         assert.equal(await tab.evaluate(() => "faro" in window), false);
       } finally {
@@ -632,7 +614,6 @@ async function assertTurnstileFailuresReportOnce() {
   ];
   // The button is disabled without a token, so this skips it.
   const forceSubmit = async (tab, form) => {
-    await fillLeadForm(tab, form);
     await tab
       .locator(`[data-${form}-form-fields]`)
       .evaluate((element) => element.requestSubmit());
@@ -646,12 +627,15 @@ async function assertTurnstileFailuresReportOnce() {
           { turnstile: null },
         );
         try {
+          assert.deepEqual(await settledFailures(0), [], "not loaded yet");
+          await fillLeadForm(tab, form);
           assert.deepEqual(await settledFailures(1), [turnstileEvent(form)]);
           await tab.locator("[data-lead-turnstile-retry]").click();
           await tab.locator("[data-lead-turnstile-retry]").waitFor();
           await forceSubmit(tab, form);
           assert.equal((await settledFailures(1)).length, 1, "still one");
           await tab.reload();
+          await fillLeadForm(tab, form);
           assert.equal((await settledFailures(2)).length, 2, "a new page load");
         } finally {
           await ctx.close();
@@ -667,6 +651,7 @@ async function assertTurnstileFailuresReportOnce() {
           },
         );
         try {
+          await fillLeadForm(tab, form);
           assert.deepEqual(await settledFailures(0), []);
           await forceSubmit(tab, form);
           const expected = form === "waitlist" ? [turnstileEvent(form)] : [];
@@ -699,6 +684,9 @@ async function assertHungTurnstileTimesOut() {
   const retry = tab.locator("[data-lead-turnstile-retry]");
   try {
     await tab.goto(`${origin}/waitlist/`, { waitUntil: "domcontentloaded" });
+    await fillLeadForm(tab, "waitlist", {}, "consent");
+    assert.equal(requests, 0, "nothing from Cloudflare before the last step");
+    await pressNext(tab, "waitlist");
     await tab.locator("script[data-lead-turnstile-script]").waitFor({
       state: "attached",
     });
@@ -761,16 +749,10 @@ try {
     }));
 
     await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await page.waitForSelector("[data-lead-turnstile]");
-    await page.locator("#contact-name").fill("Ada Lovelace");
-    await page.locator("#contact-company").fill("Example House");
-    await page.locator("#contact-email").fill("ada@example.com");
-    await page.locator("#contact-phone").fill("+61 400 000 000");
-    await page.locator("#contact-role").selectOption("House owner");
-    await page
-      .locator("#contact-message")
-      .fill("Please follow up about a house lease.");
-    await page.locator("#contact-consent").check();
+    await fillLeadForm(page, "contact", {
+      phone: "+61 400 000 000",
+      message: "Please follow up about a house lease.",
+    });
     assert.equal(await page.locator("#contact-marketing").isChecked(), false);
     const honeypot = page.locator(".lead-form__honeypot input");
     assert.equal(await honeypot.getAttribute("name"), "lm_hp_trap");
@@ -799,7 +781,7 @@ try {
     assert.equal(sent.company, "Example House");
     assert.equal(sent.phone, "+61 400 000 000");
     assert.equal(sent.consent, true);
-    assert.equal(sent.consentTextVersion, "leasemate-privacy-2027-01-02");
+    assert.equal(sent.consentTextVersion, "leasemate-privacy-2027-01-02b");
     assert.equal(sent.marketingOptIn, false);
     assert.equal(sent.turnstileToken, "test-turnstile-token");
     assert.match(sent.submissionId, /^[0-9a-f-]{36}$/i);
@@ -815,14 +797,10 @@ try {
       json: { error: "payload_invalid", details: ["email"] },
     }));
     await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await page.locator("#contact-name").fill("Ada Lovelace");
-    await page.locator("#contact-company").fill("Example House");
-    await page.locator("#contact-email").fill("ada@example.com");
-    await page.locator("#contact-role").selectOption("Lease holder");
-    await page
-      .locator("#contact-message")
-      .fill("Please follow up about a room lease.");
-    await page.locator("#contact-consent").check();
+    await fillLeadForm(page, "contact", {
+      role: "Lease holder",
+      message: "Please follow up about a room lease.",
+    });
     await page.waitForFunction(
       () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
@@ -837,6 +815,7 @@ try {
     await page.unroute("https://api.singletonsd.com/v1/leads");
 
     await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+    await fillLeadForm(page, "contact", { name: null });
     await page.waitForFunction(
       () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
@@ -863,14 +842,10 @@ try {
       };
     });
     await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await page.locator("#contact-name").fill("Ada Lovelace");
-    await page.locator("#contact-company").fill("Example House");
-    await page.locator("#contact-email").fill("ada@example.com");
-    await page.locator("#contact-role").selectOption("Other");
-    await page
-      .locator("#contact-message")
-      .fill("Retry without changing the payload.");
-    await page.locator("#contact-consent").check();
+    await fillLeadForm(page, "contact", {
+      role: "Other",
+      message: "Retry without changing the payload.",
+    });
     await page.waitForFunction(
       () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
@@ -911,14 +886,10 @@ try {
       };
     });
     await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-    await page.locator("#contact-name").fill("Ada Lovelace");
-    await page.locator("#contact-company").fill("Example House");
-    await page.locator("#contact-email").fill("ada@example.com");
-    await page.locator("#contact-role").selectOption("Other");
-    await page
-      .locator("#contact-message")
-      .fill("Idempotency payload conflict.");
-    await page.locator("#contact-consent").check();
+    await fillLeadForm(page, "contact", {
+      role: "Other",
+      message: "Idempotency payload conflict.",
+    });
     await page.waitForFunction(
       () => !document.querySelector("[data-contact-form-submit]")?.disabled,
     );
@@ -956,9 +927,7 @@ try {
     assert.notEqual(await waitlistHoneypot.getAttribute("name"), "website");
     assert.equal(await waitlistHoneypot.getAttribute("autocomplete"), "off");
     assert.equal(await waitlistHoneypot.getAttribute("tabindex"), "-1");
-    await page.locator("#waitlist-name").fill("Ada Lovelace");
-    await page.locator("#waitlist-email").fill("ada@example.com");
-    await page.locator("#waitlist-consent").check();
+    await fillLeadForm(page, "waitlist");
     assert.equal(await page.locator("#waitlist-marketing").isChecked(), false);
     await page.waitForFunction(
       () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
@@ -990,9 +959,7 @@ try {
       json: { id: "550e8400-e29b-41d4-a716-446655440001" },
     }));
     await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
-    await page.locator("#waitlist-name").fill("Ada Lovelace");
-    await page.locator("#waitlist-email").fill("ada@example.com");
-    await page.locator("#waitlist-consent").check();
+    await fillLeadForm(page, "waitlist");
     await page.waitForFunction(
       () => !document.querySelector("[data-waitlist-form-submit]")?.disabled,
     );
@@ -1068,6 +1035,7 @@ try {
           },
         );
         await utmPage.goto(WAITLIST_UTM_URL, { waitUntil: "networkidle" });
+        await fillLeadForm(utmPage, "waitlist", { consent: null }, "consent");
         const consentLabel = await utmPage
           .locator("label:has(#waitlist-consent)")
           .innerText();
@@ -1096,9 +1064,9 @@ try {
           await utmPage.locator("#waitlist-marketing").isChecked(),
           false,
         );
-        await utmPage.locator("#waitlist-name").fill("Ada Lovelace");
-        await utmPage.locator("#waitlist-email").fill("ada@example.com");
-        await utmPage.locator("#waitlist-consent").check();
+        await answerStep(utmPage, "waitlist", "consent");
+        await pressNext(utmPage, "waitlist");
+        await answerStep(utmPage, "waitlist", "details");
         await utmPage.waitForFunction(
           () =>
             !document.querySelector("[data-waitlist-form-submit]")?.disabled,
@@ -1133,7 +1101,7 @@ try {
         assert.equal(sent.consentTextVersion, WAITLIST_CONSENT_TEXT_VERSION);
         assert.equal(
           sent.consentTextVersion,
-          "leasemate-waitlist-notice-2027-01-02",
+          "leasemate-waitlist-notice-2027-01-02b",
         );
         assert.equal(sent.marketingOptIn, false);
         assertWaitlistPostKeys(sent);
@@ -1166,6 +1134,7 @@ try {
         },
       );
       await failPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
+      await fillLeadForm(failPage, "contact");
       await failPage.waitForSelector("[data-lead-turnstile-retry]");
       const loadError = await failPage
         .locator("[data-contact-form-error]:not([hidden])")
@@ -1266,12 +1235,10 @@ try {
           },
         );
         await tsPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-        await tsPage.locator("#contact-name").fill("Ada Lovelace");
-        await tsPage.locator("#contact-company").fill("Example House");
-        await tsPage.locator("#contact-email").fill("ada@example.com");
-        await tsPage.locator("#contact-role").selectOption("Other");
-        await tsPage.locator("#contact-message").fill("Turnstile retry.");
-        await tsPage.locator("#contact-consent").check();
+        await fillLeadForm(tsPage, "contact", {
+          role: "Other",
+          message: "Turnstile retry.",
+        });
         await tsPage.waitForFunction(
           () => !document.querySelector("[data-contact-form-submit]")?.disabled,
         );
@@ -1351,12 +1318,10 @@ try {
           },
         );
         await editPage.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-        await editPage.locator("#contact-name").fill("Ada Lovelace");
-        await editPage.locator("#contact-company").fill("Example House");
-        await editPage.locator("#contact-email").fill("ada@example.com");
-        await editPage.locator("#contact-role").selectOption("Other");
-        await editPage.locator("#contact-message").fill("Edit after 500.");
-        await editPage.locator("#contact-consent").check();
+        await fillLeadForm(editPage, "contact", {
+          role: "Other",
+          message: "Edit after 500.",
+        });
         await editPage.waitForFunction(
           () => !document.querySelector("[data-contact-form-submit]")?.disabled,
         );
@@ -1461,9 +1426,7 @@ try {
         await waitlistTsPage.goto(`${origin}/waitlist/`, {
           waitUntil: "networkidle",
         });
-        await waitlistTsPage.locator("#waitlist-name").fill("Ada Lovelace");
-        await waitlistTsPage.locator("#waitlist-email").fill("ada@example.com");
-        await waitlistTsPage.locator("#waitlist-consent").check();
+        await fillLeadForm(waitlistTsPage, "waitlist");
         await waitlistTsPage.waitForFunction(
           () =>
             !document.querySelector("[data-waitlist-form-submit]")?.disabled,
@@ -1555,19 +1518,16 @@ try {
         await waitlistKeepPage.goto(`${origin}/waitlist/`, {
           waitUntil: "networkidle",
         });
-        await waitlistKeepPage.locator("#waitlist-name").fill("Ada Lovelace");
-        await waitlistKeepPage
-          .locator("#waitlist-email")
-          .fill("ada@example.com");
-        await waitlistKeepPage.locator("#waitlist-company").fill("Lovelace");
-        await waitlistKeepPage.locator("#waitlist-consent").check();
-        await waitlistKeepPage.locator("#waitlist-marketing").check();
+        await fillLeadForm(waitlistKeepPage, "waitlist", {
+          company: "Lovelace",
+          marketing: true,
+        });
         await waitlistKeepPage.waitForFunction(
           () =>
             !document.querySelector("[data-waitlist-form-submit]")?.disabled,
         );
-        // Enter on a checkbox keeps the focus in the fields during the request.
-        await waitlistKeepPage.locator("#waitlist-consent").press("Enter");
+        // Enter in a field keeps the focus there during the request.
+        await waitlistKeepPage.locator("#waitlist-name").press("Enter");
         await waitlistKeepPage.waitForSelector(
           "[data-waitlist-form-error]:not([hidden])",
         );
@@ -1592,11 +1552,7 @@ try {
         // says so.
         waitlistKeepPosts.length = 0;
         await waitlistKeepPage.reload({ waitUntil: "networkidle" });
-        await waitlistKeepPage.locator("#waitlist-name").fill("Ada Lovelace");
-        await waitlistKeepPage
-          .locator("#waitlist-email")
-          .fill("ada@example.com");
-        await waitlistKeepPage.locator("#waitlist-consent").check();
+        await fillLeadForm(waitlistKeepPage, "waitlist");
         const submit = waitlistKeepPage.locator("[data-waitlist-form-submit]");
         const alert = waitlistKeepPage.locator("[data-waitlist-form-error]");
         await submit.click();
@@ -1625,12 +1581,10 @@ try {
         json: { id: "550e8400-e29b-41d4-a716-446655440079" },
       }));
       await page.goto(`${origin}/contact/`, { waitUntil: "networkidle" });
-      await page.locator("#contact-name").fill("Ada Lovelace");
-      await page.locator("#contact-company").fill("Example House");
-      await page.locator("#contact-email").fill("ada@example.com");
-      await page.locator("#contact-role").selectOption("Other");
-      await page.locator("#contact-message").fill("Honeypot payload key.");
-      await page.locator("#contact-consent").check();
+      await fillLeadForm(page, "contact", {
+        role: "Other",
+        message: "Honeypot payload key.",
+      });
       await page
         .locator('.lead-form__honeypot input[name="lm_hp_trap"]')
         .fill("https://spam.example", { force: true });
@@ -1648,6 +1602,7 @@ try {
       await page.unroute("https://api.singletonsd.com/v1/leads");
     }
 
+    await assertLeadFormSteps(browser, origin, WAITLIST_CONSENT_TEXT_VERSION);
     await assertDoubleSubmitPostsOnce("contact");
     await assertDoubleSubmitPostsOnce("waitlist");
     await assertWaitlistRetriesAfterTimeout();

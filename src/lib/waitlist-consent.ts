@@ -1,3 +1,3 @@
 /** Bound to required waitlist checkbox A. Posted as consentTextVersion. */
 export const WAITLIST_CONSENT_TEXT_VERSION =
-  "leasemate-waitlist-notice-2027-01-02";
+  "leasemate-waitlist-notice-2027-01-02b";

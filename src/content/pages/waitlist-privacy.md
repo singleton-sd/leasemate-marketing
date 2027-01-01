@@ -15,15 +15,17 @@ LeaseMate is run by Singleton Software Pty Ltd as trustee for the Singleton Trus
 
 ## What we collect
 
-When you join the waitlist we collect your name and email address, your organisation if you give it, a record of the form wording and boxes you ticked (with the time and page), any later unsubscribe, the link or post that brought you here (UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here), your IP address and browser details at submission, and information Cloudflare Turnstile uses to check the form is submitted by a person, not a bot.
+When you join the waitlist we collect your answers to "Who are you?" and "What is your biggest share-house headache?", your name and email address, your organisation and phone number if you give them, a record of the form wording and boxes you ticked (with the time and page), any later unsubscribe, the link or post that brought you here (UTM source, medium, campaign, content and term, the first page you opened and the site that sent you here), your IP address and browser details at submission, and information Cloudflare Turnstile uses to check the form is submitted by a person, not a bot.
 
-If you do not give your name, email address and the required consent, you cannot join the waitlist. Organisation name is optional.
+If you do not give your name, email address and the required consent, you cannot join the waitlist. Organisation name and phone number are optional.
 
 We keep the details of the link or post that brought you here in your browser's storage. We stop using them after 90 days. The next time you visit after that, we delete them and store the details of that visit instead.
 
 If you use the chat on this website, messages you send (and your name and email if you give them) are handled on our self-hosted support system, which runs on the same Oracle Cloud server in Melbourne, Australia. The chat sets a cookie in your browser when a page loads, even if you do not use the chat. It lasts up to 12 months from the last page you load, and lets the chat recognise your browser. Our support system also creates a record with a random ID for your browser. If you send a message, it records your browser, operating system, device type, language and the page you were on.
 
 We use Umami, which we host ourselves, to count visits to this website. It records the pages you open, the site or campaign link that sent you here (including any advertising click ID in the link), your browser, operating system, device type, screen size and language, your approximate location (country, region and city), the role you choose on the contact form (for example, house owner), and whether you used the rent calculator or joined the waitlist (and, if you joined, whether you ticked the optional marketing box). It uses your IP address and browser details to work out the location and to create an ID that lets us recognise repeat visits for up to a month. It stores that ID, but not your IP address. We remove email addresses and common contact details from page addresses before they are sent.
+
+We also count which steps of the waitlist form you see and complete. These counts record only the form and the step, not your answers.
 
 If a form or its bot check fails, we send an error report to Grafana Cloud, which stores it in Australia. The report says which form failed, on which page, the kind of error and its status code, with a random session number. It does not include what you typed. The report itself does not contain your IP address or browser details, but Grafana Cloud's server sees both when it receives the report.
 
@@ -32,6 +34,8 @@ Our server logs the requests it gets when this website counts visits, loads or r
 ## Why we collect it
 
 We use your details to run the waitlist and to email you at the address you entered when early access is ready. We send that email because you asked us to when you joined. We may also email you once to confirm that you are on the waitlist. Both emails tell you who we are and include an unsubscribe link. You do not need to tick the optional box to receive them.
+
+We use your answers to "Who are you?" and "What is your biggest share-house headache?" to understand who is interested in LeaseMate and which share-house problems matter most to them, so we can plan and improve LeaseMate. If you give your phone number, we keep it with your waitlist details. We do not use it to send you marketing.
 
 Joining the waitlist also entitles you to a founding member discount: your first 3 months free, then 25% off the standard price until 12 months from the day your account is created, counted in calendar months. You do not need to tick the optional box to get it. The standard price at launch will be published on the LeaseMate site before we send early-access invitations. Everyone who joins the waitlist before it closes will get this discount. We will announce the waitlist closing date on the waitlist page at least 7 days before it closes. To get the discount you need to create your account during early access. Early access will close 7 days before our first release. We will announce that closing date and time in your invitation, and on the LeaseMate site, at least 7 days before it closes. We will confirm these terms, including the standard price, when we send early-access invitations. If we send invitations without giving at least 7 days' notice of a waitlist closing date, or we close the list earlier than the date we announced, everyone who has joined by the later of that announced date and the time the invitations are sent will still get the discount.
 
