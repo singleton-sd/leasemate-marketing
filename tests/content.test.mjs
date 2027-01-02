@@ -193,6 +193,16 @@ test("the privacy policy is in force and the terms are still a draft", async () 
     /description: "The terms that apply when you use LeaseMate\."/,
   );
   assert.match(terms, /\[Privacy Policy\]\(\/privacy\)/);
+  for (const start of [
+    "we do not restore deleted customer or person data from them",
+    "Deleted information is not restored from backups",
+  ]) {
+    assert.ok(
+      terms.includes(
+        `${start}, except as described in our [Privacy Policy](/privacy).`,
+      ),
+    );
+  }
   assert.match(terms, /\[pricing page\]\(\/pricing\)/);
   assert.match(terms, /at least 90 days' notice/);
 });
@@ -284,7 +294,10 @@ test("both privacy pages say the same about visit counts, error reports and the 
     policy,
     /the copy of our server logs at Grafana Cloud is kept for no more than 31 days/,
   );
-  assert.match(policy, /\| Twenty and Listmonk \|/);
+  assert.match(
+    policy,
+    /\| Twenty and Listmonk \|.*waitlist emails and optional marketing emails \(Listmonk\)/,
+  );
   assert.match(
     policy.split("## 9. Overseas disclosure")[1].split("## 10.")[0],
     /GitHub Pages/,

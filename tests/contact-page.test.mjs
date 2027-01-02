@@ -40,7 +40,7 @@ test("contact form posts JSON to the shared lead-intake API", async () => {
   // The privacy policy names the same three things for this box.
   assert.match(
     island,
-    /Optional: send me occasional emails with news, tips and offers/,
+    /Optional: send me occasional emails with news, tips and offers\s+about LeaseMate\. You can unsubscribe at any time\./,
   );
   assert.match(island, /TurnstileWidget/);
   assert.match(island, /zodResolver|contactFormSchema/);
