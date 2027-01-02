@@ -71,7 +71,7 @@ test("contact payload matches the job-kit lead schema fields", () => {
   assert.equal(body.phone, "+61 400 000 000");
   assert.equal(body.consent, true);
   assert.equal(body.consentTextVersion, LEAD_CONSENT_TEXT_VERSION);
-  assert.equal(body.consentTextVersion, "leasemate-privacy-2026-12-31");
+  assert.equal(body.consentTextVersion, "leasemate-privacy-2027-01-02b");
   assert.equal(body.marketingOptIn, false);
   assert.equal(body.turnstileToken, "test-turnstile-token");
   assert.equal(body.formType, "contact");

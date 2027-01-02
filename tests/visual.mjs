@@ -54,6 +54,12 @@ import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
 import pixelmatch from "pixelmatch";
 import { chromium } from "playwright";
+import {
+  fillLeadForm,
+  FORM_STEPS,
+  pressNext,
+  submitLeadForm,
+} from "./lead-form-steps.mjs";
 import { newVisualContext } from "./visual-context.mjs";
 import { buildReportHtml } from "./visual-report-html.mjs";
 import { visualCaptureStatus } from "./visual-status.mjs";
@@ -276,6 +282,10 @@ async function screenshotPage(
  */
 async function waitForSentForm(page, selector) {
   await page.locator(`${selector}:focus`).waitFor();
+  await settle(page);
+}
+
+async function settle(page) {
   // Away from the links that move under the pointer.
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {
@@ -293,20 +303,26 @@ async function waitForTurnstileStub(page) {
     .waitFor({ state: "attached", timeout: 15_000 });
 }
 
-async function waitForWaitlistForm(page) {
-  await page.locator("[data-waitlist-form]").waitFor();
-  await page.locator("[data-waitlist-form-submit]:not([disabled])").waitFor({
-    timeout: 15_000,
-  });
-  await waitForTurnstileStub(page);
+/** The base build may still have the one-page form: fail at once, not after 30 s. */
+async function waitForFirstStep(page, form) {
+  if ((await page.locator("[data-form-step]").count()) === 0) {
+    throw new Error(`The ${form} form has no steps in this build.`);
+  }
+  await page.locator(`[data-${form}-form-next]:not([disabled])`).waitFor();
 }
 
-async function waitForContactForm(page) {
-  await page.locator("[data-contact-form]").waitFor();
-  await page.locator("[data-contact-form-submit]:not([disabled])").waitFor({
-    timeout: 15_000,
-  });
-  await waitForTurnstileStub(page);
+/** The form at one of its steps, with the earlier ones answered. */
+async function openFormStep(page, form, step) {
+  await waitForFirstStep(page, form);
+  const last = step === FORM_STEPS[form].at(-1);
+  await fillLeadForm(page, form, {}, step);
+  if (last) {
+    await page.locator(`[data-${form}-form-submit]:not([disabled])`).waitFor({
+      timeout: 15_000,
+    });
+    await waitForTurnstileStub(page);
+  }
+  await settle(page);
 }
 
 function ensureWaitlistDist(cwd, dest) {
@@ -440,6 +456,57 @@ const routeCaptures = routes.map((route) => ({
   prepare: null,
 }));
 
+/** The form as it opens, each later step, an error and the sent form. */
+function formStateCaptures(form) {
+  const [first, ...later] = FORM_STEPS[form];
+  const last = later.at(-1);
+  const wrong = form === "waitlist" ? "email" : first;
+  const wrongField = `#${form}-${wrong}[aria-invalid='true']`;
+  const state = (id, viewports, prepare) => ({
+    origin: waitlistOrigin,
+    urlPath: form,
+    query: "",
+    id: `${form}-${id}`,
+    viewports,
+    prepare,
+  });
+  return [
+    state("idle", defaultViewports, (page) => waitForFirstStep(page, form)),
+    ...later.map((step) =>
+      state(`step-${step}`, defaultViewports, (page) =>
+        openFormStep(page, form, step),
+      ),
+    ),
+    state("focus", [VIEWPORTS.desktop], async (page) => {
+      await openFormStep(page, form, last);
+      await page.locator(`#${form}-name`).focus();
+    }),
+    state("hover-submit", [VIEWPORTS.desktop], async (page) => {
+      await openFormStep(page, form, last);
+      await page.locator(`[data-${form}-form-submit]`).hover();
+    }),
+    state("invalid", [VIEWPORTS.desktop, VIEWPORTS.mobile], async (page) => {
+      await waitForFirstStep(page, form);
+      if (wrong !== first) await fillLeadForm(page, form, { email: "" }, wrong);
+      await pressNext(page, form);
+      await page.locator(wrongField).waitFor();
+      await settle(page);
+    }),
+    state("success", [VIEWPORTS.desktop], async (page) => {
+      await page.route("https://api.singletonsd.com/v1/leads", (route) =>
+        route.fulfill({
+          status: 202,
+          contentType: "application/json",
+          body: JSON.stringify({ id: `visual-${form}` }),
+        }),
+      );
+      await openFormStep(page, form, last);
+      await submitLeadForm(page, form);
+      await waitForSentForm(page, `[data-${form}-form-success]`);
+    }),
+  ];
+}
+
 const stateCaptures = [
   {
     origin: prOrigin,
@@ -473,75 +540,6 @@ const stateCaptures = [
     },
   },
   {
-    origin: waitlistOrigin,
-    urlPath: "waitlist",
-    query: "",
-    id: "waitlist-idle",
-    viewports: defaultViewports,
-    prepare: async (page) => {
-      await waitForWaitlistForm(page);
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "waitlist",
-    query: "",
-    id: "waitlist-focus",
-    viewports: [VIEWPORTS.desktop],
-    prepare: async (page) => {
-      await waitForWaitlistForm(page);
-      await page.locator("#waitlist-name").focus();
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "waitlist",
-    query: "",
-    id: "waitlist-invalid",
-    viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
-    prepare: async (page) => {
-      await waitForWaitlistForm(page);
-      await page.locator("[data-waitlist-form-submit]").click();
-      await page.locator("#waitlist-name[aria-invalid='true']").waitFor();
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "waitlist",
-    query: "",
-    id: "waitlist-hover-submit",
-    viewports: [VIEWPORTS.desktop],
-    prepare: async (page) => {
-      await waitForWaitlistForm(page);
-      await page.locator("[data-waitlist-form-submit]").hover();
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "waitlist",
-    query: "",
-    id: "waitlist-success",
-    viewports: [VIEWPORTS.desktop],
-    prepare: async (page) => {
-      await page.route(
-        "https://api.singletonsd.com/v1/leads",
-        async (route) => {
-          await route.fulfill({
-            status: 202,
-            contentType: "application/json",
-            body: JSON.stringify({ id: "visual-lead" }),
-          });
-        },
-      );
-      await waitForWaitlistForm(page);
-      await page.locator("#waitlist-name").fill("Ada Lovelace");
-      await page.locator("#waitlist-email").fill("ada@example.com");
-      await page.locator("#waitlist-consent").check();
-      await page.locator("[data-waitlist-form-submit]").click();
-      await waitForSentForm(page, "[data-waitlist-form-success]");
-    },
-  },
-  {
     origin: prOrigin,
     urlPath: "tools/rent-calculator",
     query: "",
@@ -570,67 +568,7 @@ const stateCaptures = [
       await page.locator("#rent-amount").blur();
     },
   },
-  {
-    origin: waitlistOrigin,
-    urlPath: "contact",
-    query: "",
-    id: "contact-idle",
-    viewports: defaultViewports,
-    prepare: async (page) => {
-      await waitForContactForm(page);
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "contact",
-    query: "",
-    id: "contact-focus",
-    viewports: [VIEWPORTS.desktop],
-    prepare: async (page) => {
-      await waitForContactForm(page);
-      await page.locator("#contact-name").focus();
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "contact",
-    query: "",
-    id: "contact-invalid",
-    viewports: [VIEWPORTS.desktop, VIEWPORTS.mobile],
-    prepare: async (page) => {
-      await waitForContactForm(page);
-      await page.locator("[data-contact-form-submit]").click();
-      await page.locator("#contact-name[aria-invalid='true']").waitFor();
-    },
-  },
-  {
-    origin: waitlistOrigin,
-    urlPath: "contact",
-    query: "",
-    id: "contact-success",
-    viewports: [VIEWPORTS.desktop],
-    prepare: async (page) => {
-      await page.route(
-        "https://api.singletonsd.com/v1/leads",
-        async (route) => {
-          await route.fulfill({
-            status: 202,
-            contentType: "application/json",
-            body: JSON.stringify({ id: "visual-contact" }),
-          });
-        },
-      );
-      await waitForContactForm(page);
-      await page.locator("#contact-name").fill("Ada Lovelace");
-      await page.locator("#contact-company").fill("Example House");
-      await page.locator("#contact-email").fill("ada@example.com");
-      await page.locator("#contact-role").selectOption("House owner");
-      await page.locator("#contact-message").fill("Please follow up.");
-      await page.locator("#contact-consent").check();
-      await page.locator("[data-contact-form-submit]").click();
-      await waitForSentForm(page, "[data-contact-form-success]");
-    },
-  },
+  ...Object.keys(FORM_STEPS).flatMap(formStateCaptures),
 ].map((capture) => ({
   ...capture,
   compareBase: true,

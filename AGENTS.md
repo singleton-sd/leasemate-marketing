@@ -43,6 +43,7 @@ If any of these change, a person reviews the visual report and adds the label.
 
 Keep public copy conservative. Do not claim unvalidated scale, performance,
 revenue, or launch dates. Pricing stays a labelled placeholder until the
-product owner publishes it. Privacy and terms are published as drafts for
-legal review; keep PLACEHOLDER items as written until the product owner
-replaces them.
+product owner publishes it. The Privacy Policy and the waitlist notice
+are in force: a change needs Legal Counsel's review and Pato's merge, and a new
+date and consent version. The Terms are a draft; keep their PLACEHOLDER items
+as written until the product owner replaces them.

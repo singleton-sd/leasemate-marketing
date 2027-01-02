@@ -740,6 +740,84 @@ textarea.field-control {
   accent-color: var(--lm-accent);
 }
 
+.form-step {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-step[hidden] {
+  display: none;
+}
+
+.form-step__question {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  scroll-margin-top: 6rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.form-step__progress {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--lm-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.form-step__bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--lm-border);
+}
+
+.form-step__bar span {
+  display: block;
+  height: 100%;
+  background: var(--lm-accent);
+}
+
+.form-step__choices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.form-step__choice {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-control);
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+}
+
+.form-step__choice:has(:checked) {
+  border-color: var(--lm-accent);
+}
+
+.form-step__choice input {
+  flex: none;
+  accent-color: var(--lm-accent);
+}
+
+.form-step__buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.form-step__buttons .button-link--primary {
+  flex: 1;
+}
+
 .lead-form__honeypot {
   position: absolute;
   left: -10000px;
