@@ -57,6 +57,6 @@ failure reports, the trust strip and the rent calculator.
 | Flagged visual changes in a PR that touches site source | A person, through the visual report and the `visual-accepted` label (`AGENTS.md`) |
 | Pricing                                                 | The product owner, Pato                                                           |
 | Product claims                                          | The product owner, Pato                                                           |
-| Privacy Policy and Terms                                | Legal Counsel for the MVP, before the drafts come into force; then Pato merges    |
-| Waitlist privacy notice                                 | LeaseMate product and Legal Counsel (#54)                                         |
+| Privacy Policy and Terms                                | Legal Counsel for the MVP, before a change comes into force; then Pato merges     |
+| Waitlist privacy notice                                 | Legal Counsel, before a change comes into force; then Pato merges                 |
 | Screens and flows                                       | The product owner, Pato, before they are built                                    |
