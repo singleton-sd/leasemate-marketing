@@ -154,6 +154,9 @@ function Choices({
             id={`waitlist-${name}-${position + 1}`}
             type="radio"
             value={option}
+            // After Back, a browser can put an old answer on screen that the
+            // form does not have.
+            autoComplete="off"
             {...register}
           />
           <span>{option}</span>

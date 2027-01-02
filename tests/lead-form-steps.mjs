@@ -590,6 +590,34 @@ async function assertEarlyAnswerIsKept(browser, origin) {
   }
 }
 
+/**
+ * After a visit to another page, Back must not show an answer that is not sent.
+ * The browser puts answers back at a moment that differs, so this runs often.
+ */
+async function assertBackShowsNoOldAnswer(browser, origin) {
+  const { context, page } = await openForm(browser, origin, "waitlist");
+  try {
+    for (let run = 0; run < 10; run += 1) {
+      await page.goto(`${origin}/waitlist/`, { waitUntil: "networkidle" });
+      await page.getByLabel("House owner", { exact: true }).check();
+      await page.goto(`${origin}/privacy/`);
+      await page.goBack({ waitUntil: "networkidle" });
+      const next = page.locator("[data-waitlist-form-next]:not([disabled])");
+      await next.waitFor();
+      assert.equal(
+        await page
+          .locator('[data-waitlist-form] [type="radio"]:checked')
+          .count(),
+        0,
+        `run ${run}: an old answer is on screen`,
+      );
+      assert.equal(await next.innerText(), "Skip");
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 /** Without React, a press on Next would put the answers in the address. */
 async function assertNextWaitsForReact(browser, origin) {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -627,4 +655,5 @@ export async function assertLeadFormSteps(browser, origin, version) {
   await assertFailedSubmitKeepsAnswers(browser, origin, "contact");
   await assertNextWaitsForReact(browser, origin);
   await assertEarlyAnswerIsKept(browser, origin);
+  await assertBackShowsNoOldAnswer(browser, origin);
 }
